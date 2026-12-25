@@ -1,35 +1,4 @@
 :root,
-[data-theme="mare"] {
-  --bg: #05070c;
-  --surface: #0b0f18;
-  --surface-2: #111726;
-  --surface-hover: #141c2e;
-  --border: rgba(186, 218, 255, 0.085);
-  --border-subtle: rgba(186, 218, 255, 0.055);
-  --border-strong: rgba(216, 238, 255, 0.24);
-  --text: #f5f2ec;
-  --text-secondary: #c5cedd;
-  --text-muted: #7f8a9e;
-  --text-quiet: #5a6477;
-  --phosphor: #d8eeff;
-  --phosphor-soft: rgba(216, 238, 255, 0.1);
-  --amber: #f2cf9c;
-  --amber-soft: rgba(242, 207, 156, 0.1);
-  --coral: #f07167;
-  --coral-soft: rgba(240, 113, 103, 0.11);
-  --mint: #b9e4d3;
-  --mint-soft: rgba(185, 228, 211, 0.1);
-  --glow-rgb: 106, 178, 255;
-  --horizon-line: linear-gradient(90deg, transparent, rgba(186, 218, 255, 0.24), transparent);
-  --hero-gradient: linear-gradient(135deg, #f6f3ee 12%, #d8eeff 56%, #88bff5 100%);
-  --moon-shadow: drop-shadow(0 0 5.5px rgba(106, 178, 255, 0.62)) drop-shadow(0 0 11px rgba(68, 132, 220, 0.4));
-  --nav-scrolled-bg: rgba(5, 7, 12, 0.84);
-  --mist-fade: linear-gradient(180deg, transparent 0%, rgba(5, 7, 12, 0.65) 55%, #05070c 100%);
-  --font-sans: var(--font-inter), "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-display), "Instrument Serif", Georgia, serif;
-  --mono: var(--font-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
 [data-theme="eclipse"] {
   --bg: #070708;
   --surface: #0e0e10;
@@ -56,6 +25,9 @@
   --moon-shadow: drop-shadow(0 0 3.5px rgba(246, 243, 238, 0.34)) drop-shadow(0 0 12px rgba(220, 214, 206, 0.18));
   --nav-scrolled-bg: rgba(7, 7, 8, 0.86);
   --mist-fade: linear-gradient(180deg, transparent 0%, rgba(7, 7, 8, 0.72) 56%, #070708 100%);
+  --font-sans: var(--font-inter), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display), "Instrument Serif", Georgia, serif;
+  --mono: var(--font-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 [data-theme="paper"] {
@@ -2017,8 +1989,11 @@ select {
 }
 
 @media (max-width: 960px) {
-  .wg-nav .wg-theme-switch {
+  .wg-nav .wg-theme-toggle__label {
     display: none;
+  }
+  .wg-nav .wg-theme-toggle {
+    padding: 0 9px;
   }
   .lp-index__row {
     grid-template-columns: 36px 1fr 24px;
@@ -2387,48 +2362,62 @@ body {
   gap: 28px;
 }
 
-/* Footer Moon Phase Theme Switcher */
-.wg-theme-switch {
+/* Standalone Eclipse Theme Toggle + Circular View Transition */
+.wg-theme-toggle {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  gap: 2px;
-}
-
-.wg-theme-opt {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 180ms ease, color 180ms ease;
-}
-
-.wg-theme-opt:hover {
-  color: var(--text);
-}
-
-.wg-theme-opt--active {
-  background: var(--surface-2);
-  color: var(--text);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset;
-}
-
-.wg-theme-opt__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
   border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, transform 160ms ease;
+}
+
+.wg-theme-toggle:hover {
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
+.wg-theme-toggle:active {
+  transform: scale(0.96);
+}
+
+.wg-theme-toggle__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wg-theme-toggle__glyph.is-paper {
+  transform: rotate(180deg);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Disable base body transition during View Transition snapshot for silky clean eclipse */
+html:active-view-transition body {
+  transition: none !important;
 }
 
 /* Paper mode polish for dark-surface overrides */

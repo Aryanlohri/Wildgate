@@ -150,9 +150,9 @@ function buildSphereSamples(totalPoints: number): SamplePoint[] {
 
 const LIGHT: Vec3 = normalize(-0.62, 0.36, 0.7);
 
-type MoonThemeName = 'mare' | 'eclipse' | 'paper';
+type MoonThemeName = 'eclipse' | 'paper';
 
-// Atmospheric color-temperature ramps: brightest dots gently warm to ivory against cooler rim glow
+// Atmospheric color-temperature ramps: subtle ivory starlight (Horizon) & fine graphite ink (Paper)
 const THEME_PALETTES: Record<
   MoonThemeName,
   {
@@ -167,26 +167,6 @@ const THEME_PALETTES: Record<
     satCore: string;
   }
 > = {
-  mare: {
-    dots: [
-      'rgba(78, 114, 168, 0.24)',
-      'rgba(102, 144, 200, 0.38)',
-      'rgba(124, 170, 224, 0.52)',
-      'rgba(148, 194, 240, 0.65)',
-      'rgba(176, 214, 248, 0.78)',
-      'rgba(206, 228, 250, 0.88)',
-      'rgba(232, 238, 245, 0.94)',
-      'rgba(246, 243, 238, 0.99)',
-    ],
-    disc: '#05070c',
-    rimInner: 'rgba(106, 178, 255, ',
-    rimMid: 'rgba(72, 132, 212, ',
-    rimEdge: 'rgba(207, 234, 255, ',
-    arcStart: 'rgba(216, 238, 255, ',
-    arcMid: 'rgba(162, 208, 255, ',
-    orbitStroke: '207, 234, 255',
-    satCore: '#f6f3ee',
-  },
   eclipse: {
     // Subtle, realistic pale ivory/bone starlight corona around a deep matte obsidian core
     dots: [
@@ -361,8 +341,7 @@ export function Moon({
 
     const readTheme = (): MoonThemeName => {
       const attr = document.documentElement.getAttribute('data-theme');
-      if (attr === 'mare' || attr === 'paper') return attr;
-      return 'eclipse';
+      return attr === 'paper' ? 'paper' : 'eclipse';
     };
     let activeTheme: MoonThemeName = readTheme();
     const themeObserver = new MutationObserver(() => {

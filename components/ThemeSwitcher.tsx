@@ -2,13 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-export type MoonTheme = 'eclipse' | 'paper' | 'mare';
-
-const OPTIONS: Array<{ id: MoonTheme; label: string; dot: string }> = [
-  { id: 'eclipse', label: 'Horizon', dot: '#ece8e1' },
-  { id: 'paper', label: 'Paper', dot: '#14161a' },
-  { id: 'mare', label: 'Mare', dot: '#cfeaff' },
-];
+export type MoonTheme = 'eclipse' | 'paper';
 
 export function ThemeSwitcher() {
   const [theme, setTheme] = useState<MoonTheme>('eclipse');
@@ -16,9 +10,7 @@ export function ThemeSwitcher() {
   useEffect(() => {
     const sync = () => {
       const current = document.documentElement.getAttribute('data-theme');
-      if (current === 'eclipse' || current === 'paper' || current === 'mare') {
-        setTheme(current);
-      }
+      setTheme(current === 'paper' ? 'paper' : 'eclipse');
     };
     sync();
     const obs = new MutationObserver(sync);
@@ -29,34 +21,79 @@ export function ThemeSwitcher() {
     return () => obs.disconnect();
   }, []);
 
-  const apply = (next: MoonTheme) => {
-    setTheme(next);
-    document.documentElement.setAttribute('data-theme', next);
-    try {
-      localStorage.setItem('wg:theme', next);
-    } catch {
-      // Ignore storage failure
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const next: MoonTheme = theme === 'eclipse' ? 'paper' : 'eclipse';
+    const commit = () => {
+      setTheme(next);
+      document.documentElement.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem('wg:theme', next);
+      } catch {
+        // Ignore storage failure
+      }
+    };
+
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+
+    if (!doc.startViewTransition || reduced) {
+      commit();
+      return;
     }
+
+    // Award-winning circular eclipse reveal radiating straight from the click origin
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const maxRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const transition = doc.startViewTransition(commit);
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 680,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        );
+      })
+      .catch(() => {
+        // Graceful no-op if interrupted
+      });
   };
 
+  const isPaper = theme === 'paper';
+
   return (
-    <div className="wg-theme-switch" role="group" aria-label="Theme">
-      {OPTIONS.map((opt) => (
-        <button
-          key={opt.id}
-          type="button"
-          className={`wg-theme-opt${theme === opt.id ? ' wg-theme-opt--active' : ''}`}
-          onClick={() => apply(opt.id)}
-          aria-pressed={theme === opt.id}
-        >
-          <span
-            className="wg-theme-opt__dot"
-            style={{ background: opt.dot }}
-            aria-hidden="true"
-          />
-          <span>{opt.label}</span>
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      className="wg-theme-toggle"
+      onClick={toggle}
+      aria-label={`Switch to ${isPaper ? 'Horizon' : 'Paper'} theme`}
+      title={`Switch to ${isPaper ? 'Horizon' : 'Paper'} theme`}
+    >
+      <span className={`wg-theme-toggle__glyph${isPaper ? ' is-paper' : ''}`} aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M12 3.5a8.5 8.5 0 0 0 0 17V3.5Z" fill="currentColor" />
+        </svg>
+      </span>
+      <span className="wg-theme-toggle__label">{isPaper ? 'Horizon' : 'Paper'}</span>
+    </button>
   );
 }
