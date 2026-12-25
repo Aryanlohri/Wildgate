@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { detectIntent, MODULES } from '@/lib/router';
 import { Moon, MoonStars } from './Moon';
 import { ThemeSwitcher } from './ThemeSwitcher';
+import { LandingReveal } from './LandingReveal';
 
 const TICKER_TARGETS = [
   { label: 'vercel/next.js', href: '/repo/vercel/next.js?tab=blast' },
@@ -132,29 +133,46 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
       const y = window.scrollY;
       if (y > 40) setHideCue(true);
       const t = Math.min(1, y / 680);
       if (moonHaloRef.current) {
-        moonHaloRef.current.style.transform = `translate(-50%, ${(t * 52).toFixed(1)}px) scale(${(1 - t * 0.14).toFixed(3)})`;
+        moonHaloRef.current.style.transform = `translate3d(-50%, ${(t * 54).toFixed(2)}px, 0) scale(${(1 - t * 0.14).toFixed(4)})`;
       }
       if (heroCopyRef.current) {
         const copyT = Math.min(1, y / 380);
         heroCopyRef.current.style.opacity = String((1 - copyT * 0.92).toFixed(3));
-        heroCopyRef.current.style.transform = `translate3d(0, ${(-copyT * 28).toFixed(1)}px, 0)`;
+        heroCopyRef.current.style.transform = `translate3d(0, ${(-copyT * 26).toFixed(2)}px, 0)`;
       }
       if (starsRef.current) {
-        starsRef.current.style.transform = `translate3d(0, ${(y * 0.16).toFixed(1)}px, 0)`;
+        starsRef.current.style.transform = `translate3d(0, ${(y * 0.14).toFixed(2)}px, 0)`;
       }
     };
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {
     const nodes = document.querySelectorAll<HTMLElement>('.lp-reveal');
     if (nodes.length === 0) return;
+    const revealAllAbove = () => {
+      const vh = window.innerHeight || 900;
+      nodes.forEach((n) => {
+        if (n.classList.contains('is-visible')) return;
+        const rect = n.getBoundingClientRect();
+        if (rect.top < vh * 1.04) n.classList.add('is-visible');
+      });
+    };
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -164,10 +182,15 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           }
         });
       },
-      { threshold: 0.12 },
+      { threshold: 0.08, rootMargin: '0px 0px -3% 0px' },
     );
     nodes.forEach((n) => io.observe(n));
-    return () => io.disconnect();
+    window.addEventListener('scroll', revealAllAbove, { passive: true });
+    revealAllAbove();
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', revealAllAbove);
+    };
   }, []);
 
   const handlePoke = () => {
@@ -188,6 +211,8 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
 
   return (
     <>
+      <LandingReveal />
+
       {/* 1. Centered Monumental Hero — tightened copy, generous breathing room, soft mist */}
       <header className="wl-hero wl-hero--landing">
         <div className="lp-hud lp-hud--tl" aria-hidden="true">
