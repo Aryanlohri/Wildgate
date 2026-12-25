@@ -274,7 +274,7 @@ export function RepoForensicsView({
                     </a>
                   </h1>
                   <div style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>
-                    READINESS SCORE {data.readiness.score}/100
+                    READINESS {data.readiness.score}/100 · SAMPLE: {data.commitCount} COMMITS · {data.sampledDiffs} DIFFS
                   </div>
                 </div>
               </div>
@@ -294,7 +294,7 @@ export function RepoForensicsView({
                       <span style={{ fontFamily: 'var(--mono)', opacity: 0.6, marginRight: 6 }}>
                         {t.num}
                       </span>
-                      {t.label}
+                      {t.id === 'tarot' && tone === 'executive' ? 'Commit Patterns' : t.label}
                     </button>
                   ))}
                 </div>
@@ -396,6 +396,30 @@ export function RepoForensicsView({
                 </span>
               </div>
             </div>
+            {data.hygiene.advisories.length > 0 && (
+              <div className="wg-rows" style={{ marginTop: 6 }}>
+                <span className="wg-badge wg-badge--coral" style={{ width: 'fit-content' }}>
+                  OSV.dev · {data.hygiene.advisories.length} known advisor{data.hygiene.advisories.length === 1 ? 'y' : 'ies'} found
+                </span>
+                {data.hygiene.advisories.map((adv) => (
+                  <a
+                    key={`${adv.pkg}-${adv.id}`}
+                    href={`https://osv.dev/vulnerability/${adv.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="wg-evidence-row wg-evidence-row--high"
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                      <strong style={{ fontFamily: 'var(--mono)', fontSize: '0.8rem' }}>
+                        {adv.pkg}@{adv.version}
+                      </strong>
+                      <span className="wg-badge wg-badge--coral">{adv.id} ↗</span>
+                    </div>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{adv.summary}</span>
+                  </a>
+                ))}
+              </div>
+            )}
           </section>
 
           <ActivityStrip

@@ -210,6 +210,7 @@ export function DashboardView({
             ) : (
               <>
                 <Link href="/night-watch/torvalds" className="wg-chip">Night Watch: @torvalds</Link>
+                <Link href="/org/vercel" className="wg-chip">Org Matrix: vercel</Link>
                 <Link href="/war?a=oven-sh/bun&b=denoland/deno" className="wg-chip">bun vs deno</Link>
                 <Link href="/dark-matter?url=https%3A%2F%2Fgithub.com" className="wg-chip">Probe github.com</Link>
                 <Link href="/arena" className="wg-chip">Play Zero-Day Orbit</Link>

@@ -12,6 +12,7 @@ export type DiffFinding = {
 
 export type DiffScanReport = {
   filesChanged: number;
+  skippedFiles: number;
   additions: number;
   deletions: number;
   recklessnessScore: number;
@@ -22,6 +23,9 @@ export type DiffScanReport = {
   markdown: string;
   sarif: string;
 };
+
+const IGNORED_FILE_RE =
+  /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb|Cargo\.lock|composer\.lock|poetry\.lock)$|\.min\.(js|css)$/i;
 
 export const SAMPLE_DIFF = `diff --git a/src/auth/session.ts b/src/auth/session.ts
 index 1122334..5566778 100644
@@ -129,8 +133,10 @@ const RULES: Rule[] = [
 export function scanGitDiff(rawDiff: string): DiffScanReport {
   const lines = rawDiff.split(/\r?\n/);
   let currentFile = 'unknown';
+  let currentIgnored = false;
   let currentLine = 1;
   let filesChanged = 0;
+  let skippedFiles = 0;
   let additions = 0;
   let deletions = 0;
   let secretsRedacted = 0;
@@ -142,12 +148,18 @@ export function scanGitDiff(rawDiff: string): DiffScanReport {
       filesChanged += 1;
       const m = line.match(/b\/(.+)$/);
       currentFile = m ? m[1] : currentFile;
+      currentIgnored = IGNORED_FILE_RE.test(currentFile);
+      if (currentIgnored) skippedFiles += 1;
       continue;
     }
     if (line.startsWith('+++ b/')) {
       currentFile = line.slice(6).trim();
+      const nextIgnored = IGNORED_FILE_RE.test(currentFile);
+      if (nextIgnored && !currentIgnored) skippedFiles += 1;
+      currentIgnored = nextIgnored;
       continue;
     }
+    if (currentIgnored) continue;
     const hunkMatch = line.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
     if (hunkMatch) {
       currentLine = Number(hunkMatch[1]) || 1;
@@ -274,6 +286,7 @@ export function scanGitDiff(rawDiff: string): DiffScanReport {
 
   return {
     filesChanged,
+    skippedFiles,
     additions,
     deletions,
     recklessnessScore,

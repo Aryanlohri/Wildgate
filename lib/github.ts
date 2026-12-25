@@ -246,6 +246,7 @@ export type RepoForensicsReport = {
     default_branch: string;
   };
   commitCount: number;
+  sampledDiffs: number;
   fetchedAt: number;
   rateLimit: { remaining: number; limit: number } | null;
   readiness: {
@@ -287,6 +288,7 @@ export type RepoForensicsReport = {
     hasCi: boolean;
     depCount: number | null;
     devDepCount: number | null;
+    advisories: Array<{ pkg: string; version: string; id: string; summary: string }>;
   };
   hoursUtc: number[];
   daysUtc: number[];
@@ -421,11 +423,62 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
   const hasCi = Array.isArray(workflowsContents) && workflowsContents.length > 0;
   let depCount: number | null = null;
   let devDepCount: number | null = null;
+  const advisories: Array<{ pkg: string; version: string; id: string; summary: string }> = [];
   if (pkgInfo && typeof pkgInfo.content === 'string') {
     try {
       const parsedPkg = JSON.parse(Buffer.from(pkgInfo.content, 'base64').toString('utf8'));
-      depCount = parsedPkg.dependencies ? Object.keys(parsedPkg.dependencies).length : 0;
+      const depsObj = (parsedPkg.dependencies ?? {}) as Record<string, string>;
+      depCount = Object.keys(depsObj).length;
       devDepCount = parsedPkg.devDependencies ? Object.keys(parsedPkg.devDependencies).length : 0;
+
+      // Cross-check pinned runtime npm dependencies against free OSV.dev advisory database
+      const queries: Array<{ pkg: string; version: string }> = [];
+      for (const [name, rawVer] of Object.entries(depsObj)) {
+        const cleaned = String(rawVer).replace(/^[\^~>=<\s]+/, '').split(/\s|\|\|/)[0];
+        if (/^\d+\.\d+\.\d+/.test(cleaned)) {
+          queries.push({ pkg: name, version: cleaned });
+        }
+        if (queries.length >= 30) break;
+      }
+      if (queries.length > 0) {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 3500);
+        try {
+          const osvRes = await fetch('https://api.osv.dev/v1/querybatch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              queries: queries.map((q) => ({
+                package: { name: q.pkg, ecosystem: 'npm' },
+                version: q.version,
+              })),
+            }),
+            signal: controller.signal,
+            cache: 'no-store',
+          });
+          if (osvRes.ok) {
+            const osvData = (await osvRes.json()) as {
+              results?: Array<{ vulns?: Array<{ id: string; summary?: string }> }>;
+            };
+            (osvData.results ?? []).forEach((resItem, idx) => {
+              const vulns = resItem?.vulns ?? [];
+              if (vulns.length > 0) {
+                const top = vulns[0];
+                advisories.push({
+                  pkg: queries[idx].pkg,
+                  version: queries[idx].version,
+                  id: top.id,
+                  summary: top.summary ?? `${vulns.length} known advisory(ies) reported on OSV.dev`,
+                });
+              }
+            });
+          }
+        } catch {
+          // Non-fatal: continue gracefully if OSV times out or is unreachable
+        } finally {
+          clearTimeout(t);
+        }
+      }
     } catch {
       // Ignore malformed package.json
     }
@@ -550,6 +603,7 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
       default_branch: repo.default_branch ?? 'main',
     },
     commitCount: commits.length,
+    sampledDiffs: detailed.filter(Boolean).length,
     fetchedAt: Date.now(),
     rateLimit: lastRateLimit ? { remaining: lastRateLimit.remaining, limit: lastRateLimit.limit } : null,
     readiness: {
@@ -594,6 +648,7 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
       hasCi,
       depCount,
       devDepCount,
+      advisories: advisories.slice(0, 8),
     },
     hoursUtc,
     daysUtc,

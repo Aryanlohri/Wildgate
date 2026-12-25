@@ -14,6 +14,7 @@ export function CrimeSceneView() {
   const [loadingPr, setLoadingPr] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sevFilter, setSevFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all');
+  const [mutedRules, setMutedRules] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
   const loadPr = useCallback(async (ref: string) => {
@@ -50,9 +51,17 @@ export function CrimeSceneView() {
 
   const filtered = useMemo(() => {
     if (!report) return [];
-    if (sevFilter === 'all') return report.findings;
-    return report.findings.filter((f) => f.severity === sevFilter);
-  }, [report, sevFilter]);
+    return report.findings.filter((f) => {
+      if (mutedRules.includes(f.ruleId)) return false;
+      if (sevFilter !== 'all' && f.severity !== sevFilter) return false;
+      return true;
+    });
+  }, [report, sevFilter, mutedRules]);
+
+  const ruleIds = useMemo(() => {
+    if (!report) return [];
+    return [...new Set(report.findings.map((f) => f.ruleId))];
+  }, [report]);
 
   const markers = useMemo<MoonMarker[]>(() => {
     if (!report) return [];
@@ -104,7 +113,9 @@ export function CrimeSceneView() {
             </h1>
             <p className="wg-page__sub">
               {report.filesChanged} files · +{report.additions} / -{report.deletions} lines ·{' '}
-              {report.findings.length} flagged patterns. Raw diffs are scanned 100% locally.
+              {report.findings.length} flagged patterns
+              {report.skippedFiles > 0 ? ` · ${report.skippedFiles} lockfile/bundle skipped` : ''}.
+              Raw diffs are scanned 100% locally.
             </p>
             <div
               className={`wg-roast${
@@ -210,6 +221,32 @@ export function CrimeSceneView() {
               ))}
             </div>
           </div>
+
+          {ruleIds.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: '0.68rem', color: 'var(--text-quiet)' }}>
+                RULES:
+              </span>
+              {ruleIds.map((rid) => {
+                const muted = mutedRules.includes(rid);
+                return (
+                  <button
+                    key={rid}
+                    type="button"
+                    className="wg-chip"
+                    style={{ opacity: muted ? 0.42 : 1, textDecoration: muted ? 'line-through' : 'none' }}
+                    onClick={() =>
+                      setMutedRules((prev) =>
+                        prev.includes(rid) ? prev.filter((x) => x !== rid) : [...prev, rid],
+                      )
+                    }
+                  >
+                    {rid}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <div className="wg-rows">
             {filtered.length === 0 ? (
