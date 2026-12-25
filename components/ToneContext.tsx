@@ -21,6 +21,12 @@ export function ToneProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      const sp = new URLSearchParams(window.location.search);
+      const urlTone = sp.get('tone');
+      if (urlTone === 'executive' || urlTone === 'wit') {
+        setToneState(urlTone);
+        return;
+      }
       const saved = localStorage.getItem('wg:tone');
       if (saved === 'executive' || saved === 'wit') setToneState(saved);
     } catch {
@@ -32,6 +38,9 @@ export function ToneProvider({ children }: { children: React.ReactNode }) {
     setToneState(next);
     try {
       localStorage.setItem('wg:tone', next);
+      const url = new URL(window.location.href);
+      url.searchParams.set('tone', next);
+      window.history.replaceState({}, '', url.toString());
     } catch {
       // Ignore
     }

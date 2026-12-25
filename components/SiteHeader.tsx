@@ -126,6 +126,24 @@ export function SiteHeader() {
         </header>
       </div>
 
+      <nav className="wg-mobile-dock" aria-label="Mobile navigation">
+        <Link href="/" className={`wg-mobile-dock__item${pathname === '/' ? ' is-active' : ''}`}>
+          Home
+        </Link>
+        <Link href="/dashboard" className={`wg-mobile-dock__item${pathname.startsWith('/dashboard') ? ' is-active' : ''}`}>
+          Dash
+        </Link>
+        <Link href="/night-watch/torvalds" className={`wg-mobile-dock__item${pathname.startsWith('/night-watch') ? ' is-active' : ''}`}>
+          Watch
+        </Link>
+        <Link href="/dark-matter" className={`wg-mobile-dock__item${pathname.startsWith('/dark-matter') ? ' is-active' : ''}`}>
+          Probe
+        </Link>
+        <Link href="/arena" className={`wg-mobile-dock__item${pathname.startsWith('/arena') ? ' is-active' : ''}`}>
+          Arena
+        </Link>
+      </nav>
+
       <CommandPalette open={open} onOpenChange={setOpen} />
     </>
   );

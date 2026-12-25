@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { MODULES } from '@/lib/router';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { detectIntent, MODULES } from '@/lib/router';
 import { Moon, MoonStars } from './Moon';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
@@ -107,7 +108,10 @@ function setSpotlight(e: React.MouseEvent<HTMLElement>) {
 }
 
 export function LandingView({ signedIn }: { signedIn: boolean }) {
+  const router = useRouter();
   const [activeId, setActiveId] = useState('github');
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickVal, setQuickVal] = useState('');
   const [whisper, setWhisper] = useState<string | null>(null);
   const [surge, setSurge] = useState(false);
   const [utcClock, setUtcClock] = useState<string>('');
@@ -117,6 +121,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
   const ctaRef = useRef<HTMLAnchorElement>(null);
 
   const active = PILLARS.find((p) => p.id === activeId) ?? PILLARS[0];
+  const quickIntent = useMemo(() => detectIntent(quickVal), [quickVal]);
 
   useEffect(() => {
     const tick = () => setUtcClock(new Date().toISOString().slice(11, 19) + ' UTC');
@@ -246,6 +251,46 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
             <Link href="/dashboard" className="wg-btn lp-hero-btn">
               Explore workspace &rarr;
             </Link>
+          </div>
+
+          <div className="lp-enter lp-enter--4" style={{ marginTop: 6, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+            {!quickOpen ? (
+              <button
+                type="button"
+                className="lp-quick-trigger"
+                onClick={() => setQuickOpen(true)}
+              >
+                Quick inspect a repo, user, URL, or diff &darr;
+              </button>
+            ) : (
+              <form
+                className="wg-omni__box"
+                style={{ width: '100%', maxWidth: 520 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!quickIntent) return;
+                  if (quickIntent.storageKey) {
+                    try {
+                      sessionStorage.setItem(quickIntent.storageKey, quickVal);
+                    } catch {
+                      // Ignore
+                    }
+                  }
+                  router.push(quickIntent.href);
+                }}
+              >
+                <input
+                  autoFocus
+                  className="wg-omni__input"
+                  placeholder="vercel/next.js, torvalds, https://..."
+                  value={quickVal}
+                  onChange={(e) => setQuickVal(e.target.value)}
+                />
+                <button type="submit" className="wg-btn wg-btn--sm wg-btn--primary" disabled={!quickIntent}>
+                  {quickIntent ? quickIntent.label : 'Go'}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </header>

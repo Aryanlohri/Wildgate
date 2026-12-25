@@ -2774,6 +2774,162 @@ html:active-view-transition body {
   }
 }
 
+/* ---------- Elevated Dashboard Typography ---------- */
+
+.dash-shell h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 3.6vw, 2.75rem) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.05;
+}
+
+.dash-shell h2 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.dash-shell .wg-panel__title,
+.dash-shell .wg-wing__title {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+}
+
+.dash-repo-card strong {
+  font-family: var(--font-heading);
+  font-size: 1.16rem !important;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.wg-module-card__name {
+  font-family: var(--font-heading);
+  font-size: 1.32rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.wg-page__title {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-size: clamp(2rem, 3.8vw, 3rem);
+}
+
+/* ---------- Hero Quick Inspect Trigger ---------- */
+
+.lp-quick-trigger {
+  border: none;
+  background: transparent;
+  padding: 4px 8px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.lp-quick-trigger:hover {
+  color: var(--text);
+}
+
+/* ---------- Monochrome Cadence Heatmap Strip ---------- */
+
+.wg-heat-row {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.wg-heat-cell {
+  aspect-ratio: 1;
+  min-height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  transition: transform 140ms ease;
+}
+
+.wg-heat-cell:hover {
+  transform: scale(1.22);
+}
+
+.wg-heat-cell--1 { opacity: 0.4; background: var(--phosphor); }
+.wg-heat-cell--2 { opacity: 0.6; background: var(--phosphor); }
+.wg-heat-cell--3 { opacity: 0.82; background: var(--phosphor); }
+.wg-heat-cell--4 { opacity: 1; background: var(--phosphor); }
+.wg-heat-cell.is-night { background: var(--coral); }
+
+.wg-day-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wg-day-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Mobile Bottom Floating Pill Dock ---------- */
+
+.wg-mobile-dock {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .wg-mobile-dock {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 90;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--nav-scrolled-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
+  }
+
+  .wg-mobile-dock__item {
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: background 160ms ease, color 160ms ease;
+  }
+
+  .wg-mobile-dock__item.is-active {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  body {
+    padding-bottom: 78px;
+  }
+
+  .wg-heat-row {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
   .wg-grid,
   .wg-tarot-grid {
