@@ -4,26 +4,36 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { MODULES } from '@/lib/router';
 import { Moon, MoonStars } from './Moon';
+import { ThemeSwitcher } from './ThemeSwitcher';
+
+const TICKER_TARGETS = [
+  { label: 'vercel/next.js', href: '/repo/vercel/next.js?tab=blast' },
+  { label: 'oven-sh/bun', href: '/repo/oven-sh/bun?tab=bus' },
+  { label: 'torvalds', href: '/night-watch/torvalds' },
+  { label: 'facebook/create-react-app', href: '/repo/facebook/create-react-app?tab=graveyard' },
+  { label: 'github.com', href: '/dark-matter?url=https%3A%2F%2Fgithub.com' },
+  { label: 'raw diff', href: '/crime-scene' },
+];
 
 const PILLARS = [
   {
     id: 'github',
     num: '01',
     name: 'GitHub Intelligence',
-    summary: 'Chronotypes, landmine churn, repo autopsies, Bus Factor, head-to-head wars, and commit Tarot.',
+    summary: 'Chronotypes, landmine churn, autopsies, Bus Factor, rivalries, and commit Tarot.',
     metrics: [
       { label: 'Modules', value: '06' },
       { label: 'Data source', value: 'Live REST' },
-      { label: 'Share cards', value: 'SVG + MD' },
+      { label: 'Export', value: 'SVG + MD' },
     ],
     exampleLabel: 'Inspect vercel/next.js',
     exampleHref: '/repo/vercel/next.js?tab=blast',
-    quote: '“One repo URL exposes who owns 68% of recent commits, which files break together, and the exact commit message it may die on.”',
+    quote: '“One repository URL exposes who owns most recent commits, which files break together, and its last words before going quiet.”',
     markers: [
-      { angle: -0.4, color: '#cfeaff', size: 1.5 },
-      { angle: 0.9, color: '#ff8b7b', size: 1.8 },
-      { angle: 2.3, color: '#ffd27d', size: 1.2 },
-      { angle: 4.1, color: '#cfeaff', size: 1.1 },
+      { angle: -0.4, color: '#d8eeff', size: 1.5 },
+      { angle: 0.9, color: '#f07167', size: 1.8 },
+      { angle: 2.3, color: '#f2cf9c', size: 1.2 },
+      { angle: 4.1, color: '#d8eeff', size: 1.1 },
     ],
     liveLabel: 'SAMPLE TELEMETRY · 24H CLOCK',
     liveBars: [18, 32, 64, 88, 52, 24, 14, 10, 22, 36, 48, 42, 60, 74, 82, 96, 68, 44, 58, 72, 66, 42, 28, 22],
@@ -32,18 +42,18 @@ const PILLARS = [
     id: 'probe',
     num: '02',
     name: 'Live Web Probes',
-    summary: 'SSRF-guarded server timing probes, payload bloat checks, security header audits, and URL races.',
+    summary: 'SSRF-guarded timing probes, payload audits, security headers, and URL speed races.',
     metrics: [
       { label: 'Modules', value: '02' },
-      { label: 'Safety', value: 'SSRF Guard' },
-      { label: 'Timeout', value: '8s / 512KB' },
+      { label: 'Guard', value: 'SSRF Safe' },
+      { label: 'Limit', value: '8s / 512KB' },
     ],
     exampleLabel: 'Run Speed Duel',
     exampleHref: '/speed-duel?a=https%3A%2F%2Fexample.com&b=https%3A%2F%2Fgithub.com',
-    quote: '“Stop guessing why a page feels sluggish. Race two URLs around the moon and expose missing compression or security headers instantly.”',
+    quote: '“Race two live endpoints around the moon and expose missing compression or security headers in milliseconds.”',
     markers: [
-      { angle: -0.9, color: '#9ee5c3', size: 1.6 },
-      { angle: 1.7, color: '#cfeaff', size: 1.4 },
+      { angle: -0.9, color: '#b9e4d3', size: 1.6 },
+      { angle: 1.7, color: '#d8eeff', size: 1.4 },
     ],
     liveLabel: 'LIVE SATELLITE RACE PREVIEW',
     liveBars: null,
@@ -52,7 +62,7 @@ const PILLARS = [
     id: 'local',
     num: '03',
     name: 'Local Code & Diff Forensics',
-    summary: 'Crash-log NASA postmortems and PR diff risk scans executed 100% inside your browser.',
+    summary: 'Crash-log postmortems and PR diff risk scans executed 100% inside your browser.',
     metrics: [
       { label: 'Modules', value: '02' },
       { label: 'Uploads', value: 'Zero' },
@@ -60,10 +70,10 @@ const PILLARS = [
     ],
     exampleLabel: 'Open PR Crime Scene',
     exampleHref: '/crime-scene',
-    quote: '“Paste a raw git diff or 2 AM stack trace with zero fear of leaking secrets—everything parses locally before producing review-ready Markdown.”',
+    quote: '“Paste a raw diff or 2 AM stack trace without risking secret exposure—everything runs client-side.”',
     markers: [
-      { angle: -0.2, color: '#ff8b7b', size: 1.7 },
-      { angle: 2.8, color: '#ffd27d', size: 1.3 },
+      { angle: -0.2, color: '#f07167', size: 1.7 },
+      { angle: 2.8, color: '#f2cf9c', size: 1.3 },
     ],
     liveLabel: 'CLIENT-SIDE DIFF SCANNER',
     liveBars: null,
@@ -72,18 +82,18 @@ const PILLARS = [
     id: 'arena',
     num: '04',
     name: 'Zero-Day Orbit Arena',
-    summary: 'Sharpen your incident instincts against 10 real-world production bugs before the orbit completes.',
+    summary: 'Spot real production bugs against a ticking 60-second satellite orbit.',
     metrics: [
       { label: 'Incidents', value: '10 Bugs' },
       { label: 'Clock', value: '60s Orbit' },
-      { label: 'Domains', value: 'Sec / React' },
+      { label: 'Focus', value: 'Sec / React' },
     ],
     exampleLabel: 'Launch Arena',
     exampleHref: '/arena',
-    quote: '“One ticking satellite, one broken production snippet. Spot the exact offending line before your sprint catches fire.”',
+    quote: '“One broken snippet, one ticking orbit. Identify the offending line before production goes dark.”',
     markers: [
-      { angle: 0.2, color: '#9ee5c3', size: 1.6 },
-      { angle: 3.14, color: '#ff8b7b', size: 1.1 },
+      { angle: 0.2, color: '#b9e4d3', size: 1.6 },
+      { angle: 3.14, color: '#f07167', size: 1.1 },
     ],
     liveLabel: 'INCIDENT SIMULATION · 60S ORBIT',
     liveBars: null,
@@ -108,37 +118,29 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
 
   const active = PILLARS.find((p) => p.id === activeId) ?? PILLARS[0];
 
-  // Live UTC clock (client-only to avoid SSR hydration mismatch)
   useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      setUtcClock(now.toISOString().slice(11, 19) + ' UTC');
-    };
+    const tick = () => setUtcClock(new Date().toISOString().slice(11, 19) + ' UTC');
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, []);
 
-  // Scroll-driven moon eclipse depth & starfield parallax
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
       if (y > 40) setHideCue(true);
       const t = Math.min(1, y / 680);
       if (moonHaloRef.current) {
-        const scale = 1 - t * 0.14;
-        const shiftY = t * 54;
-        moonHaloRef.current.style.transform = `translate(-50%, ${shiftY.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+        moonHaloRef.current.style.transform = `translate(-50%, ${(t * 52).toFixed(1)}px) scale(${(1 - t * 0.14).toFixed(3)})`;
       }
       if (starsRef.current) {
-        starsRef.current.style.transform = `translate3d(0, ${(y * 0.18).toFixed(1)}px, 0)`;
+        starsRef.current.style.transform = `translate3d(0, ${(y * 0.16).toFixed(1)}px, 0)`;
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Subtle intersection-observer scroll reveals
   useEffect(() => {
     const nodes = document.querySelectorAll<HTMLElement>('.lp-reveal');
     if (nodes.length === 0) return;
@@ -158,7 +160,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
   }, []);
 
   const handlePoke = () => {
-    setWhisper('Nice reflex. Ready to connect GitHub and see the real dashboard?');
+    setWhisper('Nice reflex. Ready to connect GitHub and see the dashboard?');
     setSurge(true);
     setTimeout(() => setSurge(false), 1100);
     setTimeout(() => setWhisper(null), 3000);
@@ -173,20 +175,16 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
     el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
   };
 
-  const resetMagnet = () => {
-    if (ctaRef.current) ctaRef.current.style.transform = '';
-  };
-
   return (
     <>
+      {/* 1. Centered Monumental Hero — tightened copy, generous breathing room, soft mist */}
       <header className="wl-hero wl-hero--landing">
-        {/* Whisper-quiet observatory HUD corners */}
         <div className="lp-hud lp-hud--tl" aria-hidden="true">
           <span className="lp-hud__dot" />
           <span>WILDGATE · OBS-01</span>
         </div>
         {utcClock && (
-          <div className="lp-hud lp-hud--bl" aria-hidden="true">
+          <div className="lp-hud lp-hud--tr" aria-hidden="true">
             {utcClock}
           </div>
         )}
@@ -214,21 +212,21 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
               onPoke={handlePoke}
             />
           </div>
+          <div className="lp-hero-mist" aria-hidden="true" />
         </div>
 
         <div className="wl-hero__copy">
-          <p className="wl-hero__eyebrow lp-enter lp-enter--1">Orbital Engineering Intelligence</p>
-          <h1 className="wl-hero__title lp-hero-title lp-enter lp-enter--2">
-            See how your code actually{' '}
-            <span className="lp-gradient-word">sleeps, breaks, and ships.</span>
+          <h1 className="wl-hero__title lp-hero-title lp-enter lp-enter--1">
+            Engineering intelligence,
+            <br />
+            <span className="lp-gradient-word">in orbit.</span>
           </h1>
-          <p className="wl-hero__desc lp-enter lp-enter--3">
-            Wildgate unifies eleven sharp developer forensics tools around one interactive
-            observatory—from repository risk and commit autopsies to live latency races and local
-            diff scans.
+          <p className="wl-hero__desc lp-enter lp-enter--2" style={{ maxWidth: '46ch' }}>
+            Eleven precision instruments for repo risk, commit forensics, latency probes, and
+            local diff audits.
           </p>
 
-          <div className="lp-hero-ctas lp-enter lp-enter--4">
+          <div className="lp-hero-ctas lp-enter lp-enter--3">
             <Link
               ref={ctaRef}
               href={signedIn ? '/dashboard' : '/login'}
@@ -236,11 +234,11 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
               onMouseMove={handleMagnet}
               onMouseEnter={() => setSurge(true)}
               onMouseLeave={() => {
-                resetMagnet();
+                if (ctaRef.current) ctaRef.current.style.transform = '';
                 setSurge(false);
               }}
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.02 1.75 2.68 1.24 3.33.95.1-.74.4-1.24.72-1.52-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.95 10.95 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
               </svg>
               <span>{signedIn ? 'Open Dashboard' : 'Continue with GitHub'}</span>
@@ -249,67 +247,73 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
               Explore workspace &rarr;
             </Link>
           </div>
-
-          <div className="lp-hero-trust lp-enter lp-enter--5">
-            <span>Read-only GitHub access</span>
-            <span>&middot;</span>
-            <span>Diffs &amp; logs stay 100% local</span>
-            <span>&middot;</span>
-            <span>No credit card or clutter</span>
-          </div>
         </div>
       </header>
 
+      {/* Quiet Live Clickable Target Strip */}
+      <div className="lp-ticker" aria-label="Live example targets">
+        <div className="lp-ticker__inner">
+          <span style={{ opacity: 0.7 }}>INSPECT LIVE</span>
+          {TICKER_TARGETS.map((t) => (
+            <Link key={t.label} href={t.href} className="lp-ticker__link">
+              {t.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+
       <main>
-        {/* How the flow works — open hairline editorial band */}
-        <section className="lp-section lp-hairline-top lp-reveal">
+        {/* 2. Left-aligned editorial statement + open top-rule 3-column flow (no boxed cards) */}
+        <section className="lp-section lp-reveal">
           <span className="lp-kicker">The Flow</span>
-          <h2 className="lp-h2">From sign-in to real signal in under ten seconds.</h2>
+          <h2 className="lp-h2" style={{ maxWidth: '18ch' }}>
+            From sign-in to real signal in seconds.
+          </h2>
           <p className="lp-lead">
-            No cluttered configuration wizards or bloated analytics SDKs. Connect GitHub once,
-            land in your orbital command center, and inspect what matters.
+            Connect GitHub once for full repository context and headroom—or step straight into
+            Explorer Mode with zero friction.
           </p>
 
-          <div className="lp-flow">
-            <div className="lp-step wg-glass wg-spotlight" onMouseMove={setSpotlight}>
-              <span className="lp-step__num">STEP 01</span>
+          <div className="lp-flow lp-flow--open">
+            <div className="lp-step lp-step--open">
+              <span className="lp-step__num">01</span>
               <h3 className="lp-step__title">Connect with GitHub</h3>
               <p className="lp-step__desc">
-                One clean OAuth handshake unlocks your real repositories, private rate-limit
-                headroom (5,000 req/hr), and personalized watchlist—or explore as a guest anytime.
+                One read-only OAuth handshake loads your real repositories and raises API limits to
+                5,000 req/hr.
               </p>
             </div>
-            <div className="lp-step wg-glass wg-spotlight" onMouseMove={setSpotlight}>
-              <span className="lp-step__num">STEP 02</span>
-              <h3 className="lp-step__title">Enter your command center</h3>
+            <div className="lp-step lp-step--open">
+              <span className="lp-step__num">02</span>
+              <h3 className="lp-step__title">Inspect from one command center</h3>
               <p className="lp-step__desc">
-                Your dashboard surfaces recent repositories, saved investigations, live API budget,
-                and a universal input bar that auto-routes usernames, repos, PRs, URLs, or logs.
+                Route usernames, repos, PRs, URLs, diffs, or stack traces directly from the
+                universal bar or ⌘K.
               </p>
             </div>
-            <div className="lp-step wg-glass wg-spotlight" onMouseMove={setSpotlight}>
-              <span className="lp-step__num">STEP 03</span>
+            <div className="lp-step lp-step--open">
+              <span className="lp-step__num">03</span>
               <h3 className="lp-step__title">Diagnose, export, share</h3>
               <p className="lp-step__desc">
-                Every lens outputs crisp evidence-backed metrics, downloadable SVG cards, and
-                copyable Markdown reports ready for PR reviews, Slack, or postmortems.
+                Turn raw engineering telemetry into downloadable SVG cards and review-ready
+                Markdown reports.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Clean editorial hairline index of all 11 modules */}
+        {/* 3. Full-width Swiss hairline Module Index */}
         <section className="lp-section lp-hairline-top lp-reveal">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
             <div>
               <span className="lp-kicker">Module Index</span>
               <h2 className="lp-h2" style={{ marginBottom: 6 }}>Eleven instruments, zero clutter.</h2>
               <p className="lp-lead">
-                Select any lens below to launch it directly—or press <code>⌘K</code> anywhere to jump.
+                Launch any lens directly below, or press <code>⌘K</code> anywhere.
               </p>
             </div>
             <Link href="/dashboard" className="wg-btn wg-btn--sm">
-              Open full dashboard &rarr;
+              Open dashboard &rarr;
             </Link>
           </div>
 
@@ -326,16 +330,12 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        {/* Interactive 4-wing showcase with live animated mini-preview */}
+        {/* 4. Asymmetric Four Wings Showcase (38% / 62%) */}
         <section className="lp-section lp-hairline-top lp-reveal">
           <span className="lp-kicker">Four Orbital Wings</span>
-          <h2 className="lp-h2">Eleven focused instruments. One visual grammar.</h2>
-          <p className="lp-lead">
-            Every module shares the same obsidian precision, keyboard-first navigation (⌘K), and
-            honest, data-backed commentary.
-          </p>
+          <h2 className="lp-h2">One calm visual grammar.</h2>
 
-          <div className="lp-showcase">
+          <div className="lp-showcase lp-showcase--asym">
             <div className="lp-showcase__nav" role="tablist" aria-label="Wildgate wings">
               {PILLARS.map((p) => (
                 <button
@@ -360,11 +360,14 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
             <div className="lp-pillar__stage wg-glass">
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 170px', gap: 20, alignItems: 'center' }}>
                 <div>
-                  <span className="wg-badge wg-badge--phosphor">Wing {active.num}</span>
-                  <h3 style={{ margin: '12px 0 8px', fontSize: '1.65rem', letterSpacing: '-0.03em' }}>
+                  <span className="wg-mono-tag">
+                    <span className="wg-mono-tag__dot" aria-hidden="true" />
+                    <span>Wing {active.num}</span>
+                  </span>
+                  <h3 style={{ margin: '14px 0 8px', fontSize: '1.7rem', letterSpacing: '-0.03em' }}>
                     {active.name}
                   </h3>
-                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.6 }}>
+                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.94rem', lineHeight: 1.62 }}>
                     {active.quote}
                   </p>
                 </div>
@@ -373,7 +376,6 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
                 </div>
               </div>
 
-              {/* Animated mini-preview strip unique to each wing */}
               <div className="lp-live-strip">
                 <span className="lp-live-strip__label">{active.liveLabel}</span>
                 {active.id === 'github' && active.liveBars && (
@@ -435,7 +437,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        {/* Bottom CTA */}
+        {/* 5. Centered horizon-glow CTA */}
         <section className="lp-section lp-reveal">
           <div className="lp-cta-banner wg-glass wg-spotlight" onMouseMove={setSpotlight}>
             <span className="lp-kicker">Ready for Orbit</span>
@@ -443,8 +445,8 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
               Open your engineering observatory.
             </h2>
             <p className="lp-lead" style={{ textAlign: 'center' }}>
-              Continue with GitHub to load your real repositories directly into the dashboard, or
-              jump straight into guest mode.
+              Continue with GitHub to load your repositories directly into the dashboard, or jump
+              straight into Explorer Mode.
             </p>
             <div className="lp-hero-ctas" style={{ marginTop: 8 }}>
               <Link href={signedIn ? '/dashboard' : '/login'} className="wg-btn wg-btn--primary lp-hero-btn lp-sheen-btn">
@@ -460,7 +462,8 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
 
       <footer className="wg-footer">
         <span>Wildgate &middot; Orbital Engineering Intelligence</span>
-        <span>Privacy-first &middot; Local diff &amp; log parsing &middot; Open architecture</span>
+        <ThemeSwitcher />
+        <span>Diffs &amp; logs stay local</span>
       </footer>
     </>
   );

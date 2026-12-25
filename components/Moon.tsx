@@ -150,16 +150,84 @@ function buildSphereSamples(totalPoints: number): SamplePoint[] {
 
 const LIGHT: Vec3 = normalize(-0.62, 0.36, 0.7);
 
-const PALETTE = [
-  'rgba(82, 118, 168, 0.24)',
-  'rgba(104, 146, 200, 0.38)',
-  'rgba(122, 168, 222, 0.52)',
-  'rgba(140, 188, 236, 0.64)',
-  'rgba(160, 206, 246, 0.76)',
-  'rgba(182, 219, 250, 0.86)',
-  'rgba(200, 230, 253, 0.93)',
-  'rgba(214, 238, 255, 0.98)',
-];
+type MoonThemeName = 'mare' | 'eclipse' | 'paper';
+
+// Atmospheric color-temperature ramps: brightest dots gently warm to ivory against cooler rim glow
+const THEME_PALETTES: Record<
+  MoonThemeName,
+  {
+    dots: string[];
+    disc: string;
+    rimInner: string;
+    rimMid: string;
+    rimEdge: string;
+    arcStart: string;
+    arcMid: string;
+    orbitStroke: string;
+    satCore: string;
+  }
+> = {
+  mare: {
+    dots: [
+      'rgba(78, 114, 168, 0.24)',
+      'rgba(102, 144, 200, 0.38)',
+      'rgba(124, 170, 224, 0.52)',
+      'rgba(148, 194, 240, 0.65)',
+      'rgba(176, 214, 248, 0.78)',
+      'rgba(206, 228, 250, 0.88)',
+      'rgba(232, 238, 245, 0.94)',
+      'rgba(246, 243, 238, 0.99)',
+    ],
+    disc: '#05070c',
+    rimInner: 'rgba(106, 178, 255, ',
+    rimMid: 'rgba(72, 132, 212, ',
+    rimEdge: 'rgba(207, 234, 255, ',
+    arcStart: 'rgba(216, 238, 255, ',
+    arcMid: 'rgba(162, 208, 255, ',
+    orbitStroke: '207, 234, 255',
+    satCore: '#f6f3ee',
+  },
+  eclipse: {
+    dots: [
+      'rgba(120, 74, 48, 0.26)',
+      'rgba(154, 98, 60, 0.42)',
+      'rgba(186, 126, 78, 0.56)',
+      'rgba(214, 156, 102, 0.68)',
+      'rgba(232, 184, 128, 0.8)',
+      'rgba(244, 207, 160, 0.9)',
+      'rgba(250, 224, 190, 0.95)',
+      'rgba(255, 243, 226, 0.99)',
+    ],
+    disc: '#0a0706',
+    rimInner: 'rgba(240, 158, 92, ',
+    rimMid: 'rgba(188, 102, 54, ',
+    rimEdge: 'rgba(245, 207, 160, ',
+    arcStart: 'rgba(252, 222, 184, ',
+    arcMid: 'rgba(230, 162, 102, ',
+    orbitStroke: '245, 207, 160',
+    satCore: '#fff5e6',
+  },
+  paper: {
+    dots: [
+      'rgba(140, 146, 158, 0.22)',
+      'rgba(112, 118, 130, 0.36)',
+      'rgba(88, 94, 106, 0.48)',
+      'rgba(66, 72, 84, 0.6)',
+      'rgba(48, 52, 62, 0.72)',
+      'rgba(32, 36, 44, 0.82)',
+      'rgba(20, 22, 28, 0.9)',
+      'rgba(12, 14, 18, 0.96)',
+    ],
+    disc: '#f6f5f2',
+    rimInner: 'rgba(18, 22, 30, ',
+    rimMid: 'rgba(70, 76, 88, ',
+    rimEdge: 'rgba(18, 22, 30, ',
+    arcStart: 'rgba(18, 22, 30, ',
+    arcMid: 'rgba(62, 68, 82, ',
+    orbitStroke: '18, 22, 30',
+    satCore: '#111318',
+  },
+};
 
 export type MoonMarker = {
   /** Angle around the tilted orbital ring in radians (0 = right, PI = left). */
@@ -286,8 +354,22 @@ export function Moon({
     let curLy = LIGHT[1];
     let curLz = LIGHT[2];
 
-    const buckets: number[][] = Array.from({ length: PALETTE.length }, () => []);
+    const buckets: number[][] = Array.from({ length: 8 }, () => []);
     const trailAngles = new Float32Array(22);
+
+    const readTheme = (): MoonThemeName => {
+      const attr = document.documentElement.getAttribute('data-theme');
+      if (attr === 'eclipse' || attr === 'paper') return attr;
+      return 'mare';
+    };
+    let activeTheme: MoonThemeName = readTheme();
+    const themeObserver = new MutationObserver(() => {
+      activeTheme = readTheme();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
 
     const rotCraterX = new Float32Array(craters.length);
     const rotCraterY = new Float32Array(craters.length);
@@ -410,15 +492,16 @@ export function Moon({
       const start = front ? 0 : Math.PI;
       const end = front ? Math.PI : Math.PI * 2;
 
+      const pal = THEME_PALETTES[activeTheme];
       ctx.save();
       ctx.lineCap = 'round';
 
       if (front) {
         const grad = ctx.createLinearGradient(cx - rx, cy + ry * 0.25, cx + rx, cy - ry * 0.45);
-        grad.addColorStop(0, `rgba(207, 234, 255, ${0.14 + boost * 0.1})`);
-        grad.addColorStop(0.58, `rgba(207, 234, 255, ${0.28 + boost * 0.18})`);
-        grad.addColorStop(0.84, `rgba(207, 234, 255, ${0.68 + boost * 0.22})`);
-        grad.addColorStop(1, `rgba(207, 234, 255, ${0.4 + boost * 0.2})`);
+        grad.addColorStop(0, `rgba(${pal.orbitStroke}, ${0.14 + boost * 0.1})`);
+        grad.addColorStop(0.58, `rgba(${pal.orbitStroke}, ${0.28 + boost * 0.18})`);
+        grad.addColorStop(0.84, `rgba(${pal.orbitStroke}, ${0.68 + boost * 0.22})`);
+        grad.addColorStop(1, `rgba(${pal.orbitStroke}, ${0.4 + boost * 0.2})`);
 
         ctx.beginPath();
         for (let i = 0; i <= steps; i++) {
@@ -436,10 +519,10 @@ export function Moon({
       } else {
         ctx.setLineDash([2.2 * dpr, 4.4 * dpr]);
         const grad = ctx.createLinearGradient(cx - rx, cy + ry * 0.2, cx + rx, cy - ry * 0.4);
-        grad.addColorStop(0, `rgba(207, 234, 255, ${0.34 + boost * 0.16})`);
-        grad.addColorStop(0.35, `rgba(207, 234, 255, ${0.16 + boost * 0.1})`);
-        grad.addColorStop(0.75, `rgba(207, 234, 255, ${0.38 + boost * 0.18})`);
-        grad.addColorStop(1, `rgba(207, 234, 255, ${0.46 + boost * 0.18})`);
+        grad.addColorStop(0, `rgba(${pal.orbitStroke}, ${0.34 + boost * 0.16})`);
+        grad.addColorStop(0.35, `rgba(${pal.orbitStroke}, ${0.16 + boost * 0.1})`);
+        grad.addColorStop(0.75, `rgba(${pal.orbitStroke}, ${0.38 + boost * 0.18})`);
+        grad.addColorStop(1, `rgba(${pal.orbitStroke}, ${0.46 + boost * 0.18})`);
 
         ctx.beginPath();
         for (let i = 0; i <= steps; i++) {
@@ -456,7 +539,6 @@ export function Moon({
         ctx.stroke();
       }
 
-      // Only draw ambient orbiting satellite when not overridden by an explicit progress arc
       if (progressRef.current === undefined) {
         const satNorm = ((orbitAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const satInFront = satNorm < Math.PI;
@@ -469,14 +551,14 @@ export function Moon({
             const py = cy + lx * tiltSin + ly * tiltCos;
             const fade = (1 - k / trailAngles.length) * (front ? 0.55 : 0.3);
             ctx.beginPath();
-            ctx.fillStyle = `rgba(207, 234, 255, ${fade})`;
+            ctx.fillStyle = `rgba(${pal.orbitStroke}, ${fade})`;
             ctx.arc(px, py, Math.max(0.6, (1.5 - k * 0.04) * dpr), 0, Math.PI * 2);
             ctx.fill();
           }
           const sx = cx + Math.cos(satNorm) * rx * tiltCos - Math.sin(satNorm) * ry * tiltSin;
           const sy = cy + Math.cos(satNorm) * rx * tiltSin + Math.sin(satNorm) * ry * tiltCos;
           ctx.beginPath();
-          ctx.fillStyle = front ? '#eef8ff' : 'rgba(207, 234, 255, 0.72)';
+          ctx.fillStyle = front ? pal.satCore : `rgba(${pal.orbitStroke}, 0.72)`;
           ctx.arc(sx, sy, (2.1 + boost * 0.8) * dpr, 0, Math.PI * 2);
           ctx.fill();
         }
@@ -531,10 +613,11 @@ export function Moon({
       drawOrbitArc(cx, cy, rx, ry, tiltCos, tiltSin, false, boost, dpr);
       drawOrbitMarkers(cx, cy, rx, ry, tiltCos, tiltSin, false, dpr);
 
-      // 2. Opaque obsidian backing disc
+      const pal = THEME_PALETTES[activeTheme];
+      // 2. Opaque theme-matched backing disc
       ctx.beginPath();
       ctx.arc(cx, cy, R * 0.996, 0, Math.PI * 2);
-      ctx.fillStyle = '#0b0b0b';
+      ctx.fillStyle = pal.disc;
       ctx.fill();
 
       const rimGrad = ctx.createRadialGradient(
@@ -545,10 +628,10 @@ export function Moon({
         cy,
         R,
       );
-      rimGrad.addColorStop(0, `rgba(120, 190, 255, ${0.06 + boost * 0.08})`);
-      rimGrad.addColorStop(0.84, `rgba(90, 155, 235, ${0.05 + boost * 0.08})`);
-      rimGrad.addColorStop(0.97, `rgba(207, 234, 255, ${0.22 + boost * 0.18})`);
-      rimGrad.addColorStop(1, `rgba(207, 234, 255, ${0.02})`);
+      rimGrad.addColorStop(0, `${pal.rimInner}${0.06 + boost * 0.08})`);
+      rimGrad.addColorStop(0.84, `${pal.rimMid}${0.05 + boost * 0.08})`);
+      rimGrad.addColorStop(0.97, `${pal.rimEdge}${activeTheme === 'paper' ? 0.14 : 0.22 + boost * 0.18})`);
+      rimGrad.addColorStop(1, `${pal.rimEdge}0.02)`);
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.fillStyle = rimGrad;
@@ -574,7 +657,7 @@ export function Moon({
         }
       }
 
-      for (let b = 0; b < PALETTE.length; b++) {
+      for (let b = 0; b < 8; b++) {
         buckets[b].length = 0;
       }
 
@@ -677,11 +760,11 @@ export function Moon({
         const py = cy - y2 * R;
         const dotR = maxDotR * (0.3 + Math.pow(clamped, 0.78) * 0.74);
 
-        const bucket = Math.min(PALETTE.length - 1, Math.floor(clamped * PALETTE.length));
+        const bucket = Math.min(pal.dots.length - 1, Math.floor(clamped * pal.dots.length));
         buckets[bucket].push(px, py, dotR);
       }
 
-      for (let b = 0; b < PALETTE.length; b++) {
+      for (let b = 0; b < pal.dots.length; b++) {
         const arr = buckets[b];
         if (arr.length === 0) continue;
         ctx.beginPath();
@@ -692,16 +775,16 @@ export function Moon({
           ctx.moveTo(px + pr, py);
           ctx.arc(px, py, pr, 0, Math.PI * 2);
         }
-        ctx.fillStyle = PALETTE[b];
+        ctx.fillStyle = pal.dots[b];
         ctx.fill();
       }
 
       // 4. Crisp luminous limb arc
       ctx.save();
       const arcGrad = ctx.createLinearGradient(cx - R, cy + R * 0.3, cx + R * 0.5, cy - R);
-      arcGrad.addColorStop(0, `rgba(207, 234, 255, ${0.72 + boost * 0.2})`);
-      arcGrad.addColorStop(0.55, `rgba(207, 234, 255, ${0.52 + boost * 0.2})`);
-      arcGrad.addColorStop(1, 'rgba(207, 234, 255, 0.05)');
+      arcGrad.addColorStop(0, `${pal.arcStart}${0.74 + boost * 0.2})`);
+      arcGrad.addColorStop(0.55, `${pal.arcMid}${0.5 + boost * 0.2})`);
+      arcGrad.addColorStop(1, `${pal.arcMid}0.04)`);
       ctx.beginPath();
       ctx.arc(cx, cy, R, Math.PI * 0.72, Math.PI * 1.62);
       ctx.strokeStyle = arcGrad;
@@ -786,6 +869,7 @@ export function Moon({
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      themeObserver.disconnect();
       if (pointerLight) {
         window.removeEventListener('pointermove', onAmbientLight);
       }
