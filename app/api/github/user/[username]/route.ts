@@ -1,9 +1,13 @@
 import { getNightWatch, GitHubError } from '@/lib/github';
+import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rateLimit';
 
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ username: string }> },
 ) {
+  const rl = checkRateLimit(`gh:${getClientIp(req)}`, 30, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const { username } = await context.params;
   try {
     const report = await getNightWatch(username);

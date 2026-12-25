@@ -525,7 +525,9 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       <footer className="wg-footer">
         <span>Wildgate &middot; Orbital Engineering Intelligence</span>
         <ThemeSwitcher />
-        <span>Diffs &amp; logs stay local</span>
+        <Link href="/privacy" style={{ color: 'var(--text-muted)' }}>
+          Privacy &amp; Methodology
+        </Link>
       </footer>
     </>
   );

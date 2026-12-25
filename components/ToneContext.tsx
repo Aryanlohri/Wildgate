@@ -11,13 +11,13 @@ type ToneContextValue = {
 };
 
 const ToneContext = createContext<ToneContextValue>({
-  tone: 'wit',
+  tone: 'executive',
   setTone: () => {},
   toggleTone: () => {},
 });
 
 export function ToneProvider({ children }: { children: React.ReactNode }) {
-  const [tone, setToneState] = useState<ToneMode>('wit');
+  const [tone, setToneState] = useState<ToneMode>('executive');
 
   useEffect(() => {
     try {

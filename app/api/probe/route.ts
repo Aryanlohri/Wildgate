@@ -1,5 +1,6 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rateLimit';
 
 export type ProbeResult = {
   url: string;
@@ -80,6 +81,9 @@ const SECURITY_HEADERS = [
 ];
 
 export async function GET(req: Request) {
+  const rl = checkRateLimit(`probe:${getClientIp(req)}`, 24, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const { searchParams } = new URL(req.url);
   const rawUrl = searchParams.get('url') ?? '';
   if (!rawUrl.trim()) {

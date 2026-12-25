@@ -1,6 +1,10 @@
 import { ghFetchText, GitHubError } from '@/lib/github';
+import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rateLimit';
 
 export async function GET(req: Request) {
+  const rl = checkRateLimit(`gh-pr:${getClientIp(req)}`, 20, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const { searchParams } = new URL(req.url);
   const raw = searchParams.get('pr') ?? '';
   const m =
