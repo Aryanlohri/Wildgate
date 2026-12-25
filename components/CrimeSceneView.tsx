@@ -1,0 +1,199 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { SAMPLE_DIFF, scanGitDiff } from '@/lib/diffScan';
+import { Moon, type MoonMarker } from './Moon';
+
+export function CrimeSceneView() {
+  const sp = useSearchParams();
+  const [diff, setDiff] = useState(SAMPLE_DIFF);
+  const [prInput, setPrInput] = useState(sp.get('pr') || '');
+  const [loadingPr, setLoadingPr] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sevFilter, setSevFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all');
+  const [toast, setToast] = useState<string | null>(null);
+
+  const loadPr = useCallback(async (ref: string) => {
+    const clean = ref.trim();
+    if (!clean) return;
+    setLoadingPr(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/github/pr?pr=${encodeURIComponent(clean)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not fetch PR diff.');
+      setDiff(data.diff);
+    } catch (err: any) {
+      setError(err?.message ?? 'PR fetch failed.');
+    } finally {
+      setLoadingPr(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (sp.get('source') === 'paste') {
+      try {
+        const stored = sessionStorage.getItem('wg:raw-diff');
+        if (stored) setDiff(stored);
+      } catch {
+        // Ignore
+      }
+    } else if (sp.get('pr')) {
+      loadPr(sp.get('pr')!);
+    }
+  }, [sp, loadPr]);
+
+  const report = useMemo(() => (diff.trim() ? scanGitDiff(diff) : null), [diff]);
+
+  const filtered = useMemo(() => {
+    if (!report) return [];
+    if (sevFilter === 'all') return report.findings;
+    return report.findings.filter((f) => f.severity === sevFilter);
+  }, [report, sevFilter]);
+
+  const markers = useMemo<MoonMarker[]>(() => {
+    if (!report) return [];
+    return report.findings.slice(0, 16).map((f, i) => ({
+      angle: (i / Math.max(1, Math.min(16, report.findings.length))) * Math.PI * 2,
+      color: f.severity === 'high' ? '#ff8b7b' : f.severity === 'medium' ? '#ffd27d' : '#cfeaff',
+      size: f.severity === 'high' ? 1.5 : 1.0,
+    }));
+  }, [report]);
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2400);
+  };
+
+  return (
+    <main className="wg-page">
+      <section className="wg-panel">
+        <form
+          className="wg-inline-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            loadPr(prInput);
+          }}
+        >
+          <input
+            className="wg-input"
+            placeholder="Optional: public PR URL or owner/repo#123 (or paste raw git diff below)"
+            value={prInput}
+            onChange={(e) => setPrInput(e.target.value)}
+          />
+          <button type="submit" className="wg-btn wg-btn--primary" disabled={loadingPr || !prInput.trim()}>
+            {loadingPr ? 'Fetching diff…' : 'Load GitHub PR'}
+          </button>
+          <button type="button" className="wg-btn wg-btn--sm" onClick={() => setDiff(SAMPLE_DIFF)}>
+            Load sample diff
+          </button>
+        </form>
+      </section>
+
+      {error && <div className="wg-error">{error}</div>}
+
+      {report && (
+        <section className="wg-page__hero">
+          <div>
+            <span className="wg-badge wg-badge--amber">10 · PR Crime Scene</span>
+            <h1 className="wg-page__title">
+              Recklessness Score: {report.recklessnessScore} / 100
+            </h1>
+            <p className="wg-page__sub">
+              {report.filesChanged} files · +{report.additions} / -{report.deletions} lines ·{' '}
+              {report.findings.length} flagged patterns. Raw diffs are scanned 100% locally.
+            </p>
+            <div
+              className={`wg-roast${
+                report.recklessnessScore >= 55
+                  ? ' wg-roast--coral'
+                  : report.recklessnessScore > 0
+                    ? ' wg-roast--amber'
+                    : ' wg-roast--mint'
+              }`}
+              style={{ marginTop: 12 }}
+            >
+              {report.verdict}
+            </div>
+          </div>
+          <div className="wl-moon-inline">
+            <Moon
+              variant="full"
+              markers={markers}
+              progress={report.recklessnessScore / 100}
+              alert={report.recklessnessScore >= 55}
+            />
+          </div>
+        </section>
+      )}
+
+      <section className="wg-panel">
+        <div className="wg-panel__head">
+          <h2 className="wg-panel__title">Raw git diff (never uploaded)</h2>
+          {report && (
+            <button
+              type="button"
+              className="wg-btn wg-btn--sm wg-btn--primary"
+              onClick={async () => {
+                await navigator.clipboard.writeText(report.markdown);
+                notify('PR review comment markdown copied.');
+              }}
+            >
+              Copy Review Markdown
+            </button>
+          )}
+        </div>
+        <textarea
+          className="wg-textarea"
+          value={diff}
+          onChange={(e) => setDiff(e.target.value)}
+          placeholder="Paste output of `git diff` here..."
+        />
+      </section>
+
+      {report && (
+        <section className="wg-panel">
+          <div className="wg-panel__head">
+            <h2 className="wg-panel__title">Flagged Evidence ({filtered.length})</h2>
+            <div className="wg-tabs">
+              {(['all', 'high', 'medium', 'low'] as const).map((sev) => (
+                <button
+                  key={sev}
+                  type="button"
+                  className={`wg-tab${sevFilter === sev ? ' wg-tab--active' : ''}`}
+                  onClick={() => setSevFilter(sev)}
+                >
+                  {sev.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="wg-rows">
+            {filtered.length === 0 ? (
+              <div className="wg-roast wg-roast--mint">Clean under this filter. Move along, officer.</div>
+            ) : (
+              filtered.map((f) => (
+                <div key={f.id} className="wg-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                    <span className={`wg-badge wg-badge--${f.severity === 'high' ? 'coral' : f.severity === 'medium' ? 'amber' : 'phosphor'}`}>
+                      {f.severity.toUpperCase()} · {f.rule}
+                    </span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      {f.file}
+                    </span>
+                  </div>
+                  <pre className="wg-mono-pre">{f.snippet}</pre>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{f.roast}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      )}
+
+      {toast && <div className="wg-toast">{toast}</div>}
+    </main>
+  );
+}
