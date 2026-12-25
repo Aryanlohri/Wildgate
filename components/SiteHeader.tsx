@@ -2,28 +2,44 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CommandPalette } from './CommandPalette';
 
 const NAV = [
+  { href: '/dashboard', label: 'Dashboard', match: '/dashboard' },
   { href: '/night-watch/torvalds', label: 'Night Watch', match: '/night-watch' },
-  { href: '/war?a=oven-sh/bun&b=denoland/deno', label: 'Orbit War', match: '/war' },
   { href: '/dark-matter', label: 'Dark Matter', match: '/dark-matter' },
   { href: '/crime-scene', label: 'Crime Scene', match: '/crime-scene' },
-  { href: '/blackbox', label: 'Blackbox', match: '/blackbox' },
   { href: '/arena', label: 'Arena', match: '/arena' },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const isHome = pathname === '/';
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const navClass = [
+    'wg-nav',
+    isHome && !scrolled ? 'wg-nav--transparent' : '',
+    scrolled ? 'wg-nav--scrolled' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <>
-      <header className="wg-nav">
+      <header className={navClass}>
         <Link href="/" className="wg-nav__brand">
           <span className="wg-nav__dot" aria-hidden="true" />
-          <span>Wildgate</span>
+          <span className="wg-display">Wildgate</span>
         </Link>
 
         <nav className="wg-nav__links" aria-label="Primary">
@@ -38,15 +54,20 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <button
-          type="button"
-          className="wg-kbd-btn"
-          onClick={() => setOpen(true)}
-          aria-label="Open command palette"
-        >
-          <span>Jump or paste…</span>
-          <span className="wg-kbd">⌘K</span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            className="wg-kbd-btn"
+            onClick={() => setOpen(true)}
+            aria-label="Open command palette"
+          >
+            <span>Jump…</span>
+            <span className="wg-kbd">⌘K</span>
+          </button>
+          <Link href="/login" className="wg-btn wg-btn--sm wg-btn--primary">
+            Sign in
+          </Link>
+        </div>
       </header>
 
       <CommandPalette open={open} onOpenChange={setOpen} />

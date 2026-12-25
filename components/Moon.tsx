@@ -179,6 +179,10 @@ export type MoonProps = {
   showStars?: boolean;
   /** Subtle phosphor surge when a critical event triggers. */
   alert?: boolean;
+  /** Smoothly shift the directional light source toward the cursor like a moving sun. */
+  pointerLight?: boolean;
+  /** Play a subtle 1.1s radial stipple assembly animation on mount. */
+  introAssemble?: boolean;
   /** Optional 0..1 progress arc painted along the orbital ring (timers, countdowns, races). */
   progress?: number;
   /** Optional second satellite progress 0..1 (for Speed Duel / Orbit War). */
@@ -216,6 +220,8 @@ export function Moon({
   variant = 'hero',
   showStars = false,
   alert = false,
+  pointerLight = false,
+  introAssemble = false,
   progress,
   progressB,
   markers,
@@ -270,6 +276,15 @@ export function Moon({
     let lastY = 0;
     let rafId = 0;
     let lastTime = performance.now();
+    const mountTime = performance.now();
+
+    // Cursor-reactive directional light targets (defaults match fixed upper-left sun)
+    let targetLx = LIGHT[0];
+    let targetLy = LIGHT[1];
+    let targetLz = LIGHT[2];
+    let curLx = LIGHT[0];
+    let curLy = LIGHT[1];
+    let curLz = LIGHT[2];
 
     const buckets: number[][] = Array.from({ length: PALETTE.length }, () => []);
     const trailAngles = new Float32Array(22);
@@ -564,9 +579,22 @@ export function Moon({
       }
 
       const maxDotR = Math.max(0.6, R / (variant === 'hero' ? 168 : 96));
-      const lx = LIGHT[0];
-      const ly = LIGHT[1];
-      const lz = LIGHT[2];
+      // Smoothly interpolate sun direction toward cursor target when pointerLight is enabled
+      const lightLerp = 1 - Math.pow(0.06, dt);
+      curLx += (targetLx - curLx) * lightLerp;
+      curLy += (targetLy - curLy) * lightLerp;
+      curLz += (targetLz - curLz) * lightLerp;
+      const lLen = Math.hypot(curLx, curLy, curLz) || 1;
+      const lx = curLx / lLen;
+      const ly = curLy / lLen;
+      const lz = curLz / lLen;
+
+      // Smooth 1.15s radial stipple assembly on mount (skipped for reduced motion)
+      const introProgress =
+        introAssemble && !reducedMotion
+          ? Math.min(1, (now - mountTime) / 1150)
+          : 1;
+      const introEased = 1 - Math.pow(1 - introProgress, 3);
 
       for (let i = 0; i < samples.length; i++) {
         const s = samples[i];
@@ -638,7 +666,13 @@ export function Moon({
           lum = 0.06;
         }
 
-        const clamped = Math.min(1, lum + boost * 0.12);
+        // Intro assembly sweeps outward from the upper-left lit limb
+        if (introEased < 1) {
+          const sweep = (1 - (x1 * lx + y2 * ly) * 0.5) * 0.65;
+          if (introEased < sweep) continue;
+        }
+
+        const clamped = Math.min(1, lum + boost * 0.12) * (0.35 + 0.65 * introEased);
         const px = cx + x1 * R;
         const py = cy - y2 * R;
         const dotR = maxDotR * (0.3 + Math.pow(clamped, 0.78) * 0.74);
@@ -726,6 +760,20 @@ export function Moon({
       }
     };
 
+    const onAmbientLight = (e: PointerEvent) => {
+      if (!pointerLight || isDragging || reducedMotion) return;
+      const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      const raw = normalize(LIGHT[0] + nx * 0.34, LIGHT[1] - ny * 0.24, LIGHT[2]);
+      targetLx = raw[0];
+      targetLy = raw[1];
+      targetLz = raw[2];
+    };
+
+    if (pointerLight) {
+      window.addEventListener('pointermove', onAmbientLight, { passive: true });
+    }
+
     if (grabEl && interactive) {
       grabEl.addEventListener('pointerdown', onPointerDown);
       window.addEventListener('pointermove', onPointerMove);
@@ -738,6 +786,9 @@ export function Moon({
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      if (pointerLight) {
+        window.removeEventListener('pointermove', onAmbientLight);
+      }
       if (grabEl && interactive) {
         grabEl.removeEventListener('pointerdown', onPointerDown);
         window.removeEventListener('pointermove', onPointerMove);
@@ -745,7 +796,7 @@ export function Moon({
         window.removeEventListener('pointercancel', onPointerUp);
       }
     };
-  }, [variant, interactive]);
+  }, [variant, interactive, pointerLight, introAssemble]);
 
   const rootClass = [
     'wl-moon',
