@@ -2930,6 +2930,462 @@ html:active-view-transition body {
   }
 }
 
+/* ---------- Master Aesthetic Craft Pass (All 10 Routes) ---------- */
+
+/* Custom champagne / graphite selection & ultra-thin disappearing scrollbar */
+::selection {
+  background: rgba(241, 225, 202, 0.24);
+  color: #fffaf2;
+}
+
+[data-theme="paper"] ::selection {
+  background: rgba(18, 20, 23, 0.14);
+  color: #121417;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Quiet 260ms editorial settle on every route mount */
+.wg-page,
+.dash-shell,
+.auth-shell {
+  animation: wg-route-settle 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes wg-route-settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Warm museum cotton-rag shadows in Paper mode */
+[data-theme="paper"] .wg-glass,
+[data-theme="paper"] .wg-panel,
+[data-theme="paper"] .wg-module-card,
+[data-theme="paper"] .lp-pillar__stage,
+[data-theme="paper"] .auth-card {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 14px 38px rgba(28, 22, 16, 0.055);
+}
+
+/* Landing: subtle Leica coordinate reticle, 9s corona breath, center-out drawing dividers */
+.lp-astro-reticle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--phosphor);
+  opacity: 0.14;
+  font-family: var(--mono);
+  pointer-events: none;
+}
+
+.lp-corona-breathe {
+  animation: lp-breathe 9s ease-in-out infinite;
+  transform-origin: 50% 34%;
+}
+
+@keyframes lp-breathe {
+  0%, 100% { opacity: 0.84; transform: translateX(-50%) scale(0.985); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.02); }
+}
+
+.lp-hero-copy-parallax {
+  will-change: transform, opacity;
+  transition: opacity 80ms linear, transform 80ms linear;
+}
+
+.lp-chapter {
+  opacity: 0.55;
+  margin-right: 4px;
+}
+
+/* Starlight horizon dividers draw outward from center on reveal */
+.lp-hairline-top::before {
+  transform: scaleX(0);
+  transform-origin: 50% 50%;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-reveal.is-visible.lp-hairline-top::before {
+  transform: scaleX(1);
+}
+
+/* Focus-dimming Module Index with sliding left hairline detent */
+.lp-index:hover .lp-index__row:not(:hover) {
+  opacity: 0.46;
+}
+
+.lp-index__row {
+  position: relative;
+  transition: opacity 220ms ease, background 180ms ease, padding-left 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+}
+
+.lp-index__row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background: var(--phosphor);
+  transform: scaleY(0);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-index__row:hover::before {
+  transform: scaleY(1);
+}
+
+/* Login: orbital bookplate frame & reticle metadata */
+.auth-bookplate {
+  position: relative;
+}
+
+[data-theme="paper"] .auth-bookplate::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(18, 20, 23, 0.08);
+  pointer-events: none;
+}
+
+.auth-reticle-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  color: var(--text-quiet);
+  text-transform: uppercase;
+}
+
+/* Dashboard: open top-rule repo tiles + single-line horizontal recents ledger */
+.dash-repo-open {
+  padding: 16px 0 10px;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  transition: border-color 180ms ease, opacity 200ms ease, transform 180ms ease;
+}
+
+.dash-repo-grid:hover .dash-repo-open:not(:hover) {
+  opacity: 0.56;
+}
+
+.dash-repo-open:hover {
+  border-top-color: var(--phosphor);
+  transform: translateY(-2px);
+}
+
+.dash-lang-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--phosphor);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.dash-ledger {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+
+.dash-ledger__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 86px 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+  transition: padding-left 180ms ease, border-color 180ms ease;
+}
+
+.dash-ledger__row:hover {
+  padding-left: 10px;
+  border-bottom-color: var(--border-strong);
+}
+
+/* Repo Dossier: monumental italic readiness numeral + print masthead */
+.wg-grade-hero {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+
+.wg-grade-giant {
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-size: clamp(3.4rem, 6vw, 4.8rem);
+  font-weight: 400;
+  line-height: 0.88;
+  color: var(--phosphor);
+}
+
+.wg-print-masthead {
+  display: none;
+}
+
+@media print {
+  .wg-print-masthead {
+    display: flex !important;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(17, 19, 24, 0.25);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+}
+
+/* Night Watch: dusk -> midnight -> dawn floor + archival marginalia quotes */
+.wg-hours-dusk {
+  padding: 14px 12px 10px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(18, 16, 15, 0.55) 0%, rgba(18, 16, 15, 0.78) 18%, transparent 32%, transparent 78%, rgba(18, 16, 15, 0.5) 100%);
+  border: 1px solid var(--border-subtle);
+}
+
+[data-theme="paper"] .wg-hours-dusk {
+  background: linear-gradient(90deg, rgba(18, 20, 23, 0.06) 0%, rgba(18, 20, 23, 0.09) 18%, transparent 32%, transparent 78%, rgba(18, 20, 23, 0.04) 100%);
+}
+
+.wg-marginalia {
+  padding: 10px 14px;
+  border-left: 2px solid var(--border-strong);
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-size: 1.06rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* Orbit War: mirrored center-out tug-of-war bars & winner halo */
+.wg-war-vs {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin: 0 12px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+
+.wg-tug-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+
+.wg-tug-left {
+  display: flex;
+  justify-content: flex-end;
+  height: 6px;
+  border-radius: 999px 0 0 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.wg-tug-right {
+  display: flex;
+  justify-content: flex-start;
+  height: 6px;
+  border-radius: 0 999px 999px 0;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+/* Dark Matter: minimal file header bar & Speed Duel finish ruler */
+.wg-code-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-radius: 10px 10px 0 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.wg-code-chrome + .wg-mono-pre {
+  border-radius: 0 0 10px 10px;
+}
+
+.wg-split-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-2);
+  gap: 2px;
+}
+
+/* Blackbox: vertical flight-recorder timeline spine */
+.wg-spine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 22px;
+}
+
+.wg-spine::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+.wg-spine-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wg-spine-dot {
+  position: absolute;
+  left: -21px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--phosphor);
+  border: 2px solid var(--surface);
+}
+
+.wg-spine-dot--coral { background: var(--coral); }
+.wg-spine-dot--amber { background: var(--amber); }
+
+/* Crime Scene: archival left-gutter severity rule */
+.wg-evidence-row {
+  padding: 12px 14px 12px 16px;
+  border-left: 2px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wg-evidence-row--high { border-left-color: var(--coral); }
+.wg-evidence-row--medium { border-left-color: var(--amber); }
+
+/* Arena: sleek IDE top bar & certificate finish */
+.wg-ide-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 16px;
+  border-radius: 14px 14px 0 0;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.wg-ide-bar + .wg-code-editor {
+  border-radius: 0 0 14px 14px;
+}
+
+.wg-code-line:hover::after {
+  content: "Inspect →";
+  margin-left: auto;
+  font-size: 0.68rem;
+  color: var(--phosphor);
+  opacity: 0.75;
+}
+
+.wg-certificate {
+  padding: 36px;
+  border-radius: 20px;
+  border: 1px double var(--border-strong);
+  background: var(--surface);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Single-stroke empty state mark */
+.wg-empty-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .dash-ledger__row {
+    grid-template-columns: 1fr auto;
+  }
+  .dash-ledger__metric {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-corona-breathe,
+  .wg-page,
+  .dash-shell,
+  .auth-shell {
+    animation: none;
+  }
+  .lp-hairline-top::before {
+    transform: scaleX(1);
+  }
+}
+
 @media (max-width: 900px) {
   .wg-grid,
   .wg-tarot-grid {

@@ -117,6 +117,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
   const [utcClock, setUtcClock] = useState<string>('');
   const [hideCue, setHideCue] = useState(false);
   const moonHaloRef = useRef<HTMLDivElement>(null);
+  const heroCopyRef = useRef<HTMLDivElement>(null);
   const starsRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLAnchorElement>(null);
 
@@ -137,6 +138,11 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       const t = Math.min(1, y / 680);
       if (moonHaloRef.current) {
         moonHaloRef.current.style.transform = `translate(-50%, ${(t * 52).toFixed(1)}px) scale(${(1 - t * 0.14).toFixed(3)})`;
+      }
+      if (heroCopyRef.current) {
+        const copyT = Math.min(1, y / 380);
+        heroCopyRef.current.style.opacity = String((1 - copyT * 0.92).toFixed(3));
+        heroCopyRef.current.style.transform = `translate3d(0, ${(-copyT * 28).toFixed(1)}px, 0)`;
       }
       if (starsRef.current) {
         starsRef.current.style.transform = `translate3d(0, ${(y * 0.16).toFixed(1)}px, 0)`;
@@ -204,7 +210,18 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
         )}
 
         <div className="wl-moon-stage">
-          <div className="lp-moon-wash" aria-hidden="true" />
+          <div className="lp-moon-wash lp-corona-breathe" aria-hidden="true" />
+          {/* Whisper-faint Leica-style astronomical coordinate reticle flanking the moon */}
+          <svg className="lp-astro-reticle" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <line x1="120" y1="300" x2="210" y2="300" stroke="currentColor" strokeWidth="0.8" />
+            <line x1="165" y1="292" x2="165" y2="308" stroke="currentColor" strokeWidth="0.8" />
+            <text x="120" y="284" fill="currentColor" fontSize="10" letterSpacing="2">00°</text>
+            <line x1="1230" y1="300" x2="1320" y2="300" stroke="currentColor" strokeWidth="0.8" />
+            <line x1="1275" y1="292" x2="1275" y2="308" stroke="currentColor" strokeWidth="0.8" />
+            <text x="1230" y="284" fill="currentColor" fontSize="10" letterSpacing="2">+18° INCL.</text>
+            <line x1="720" y1="34" x2="720" y2="56" stroke="currentColor" strokeWidth="0.8" />
+            <text x="720" y="26" textAnchor="middle" fill="currentColor" fontSize="9.5" letterSpacing="2.4">90°</text>
+          </svg>
           <div ref={starsRef} style={{ position: 'absolute', inset: 0 }}>
             <MoonStars />
           </div>
@@ -220,7 +237,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           <div className="lp-hero-mist" aria-hidden="true" />
         </div>
 
-        <div className="wl-hero__copy">
+        <div ref={heroCopyRef} className="wl-hero__copy lp-hero-copy-parallax">
           <h1 className="wl-hero__title lp-hero-title lp-enter lp-enter--1">
             Engineering intelligence,
             <br />
@@ -310,7 +327,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       <main>
         {/* 2. Left-aligned editorial statement + open top-rule 3-column flow (no boxed cards) */}
         <section className="lp-section lp-reveal">
-          <span className="lp-kicker">The Flow</span>
+          <span className="lp-kicker"><span className="lp-chapter">I.</span> The Flow</span>
           <h2 className="lp-h2" style={{ maxWidth: '18ch' }}>
             From sign-in to real signal in seconds.
           </h2>
@@ -351,7 +368,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
         <section className="lp-section lp-hairline-top lp-reveal">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
             <div>
-              <span className="lp-kicker">Module Index</span>
+              <span className="lp-kicker"><span className="lp-chapter">II.</span> Module Index</span>
               <h2 className="lp-h2" style={{ marginBottom: 6 }}>Eleven instruments, zero clutter.</h2>
               <p className="lp-lead">
                 Launch any lens directly below, or press <code>⌘K</code> anywhere.
@@ -377,7 +394,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
 
         {/* 4. Asymmetric Four Wings Showcase (38% / 62%) */}
         <section className="lp-section lp-hairline-top lp-reveal">
-          <span className="lp-kicker">Four Orbital Wings</span>
+          <span className="lp-kicker"><span className="lp-chapter">III.</span> Four Orbital Wings</span>
           <h2 className="lp-h2">One calm visual grammar.</h2>
 
           <div className="lp-showcase lp-showcase--asym">
@@ -485,7 +502,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
         {/* 5. Centered horizon-glow CTA */}
         <section className="lp-section lp-reveal">
           <div className="lp-cta-banner wg-glass wg-spotlight" onMouseMove={setSpotlight}>
-            <span className="lp-kicker">Ready for Orbit</span>
+            <span className="lp-kicker"><span className="lp-chapter">IV.</span> Ready for Orbit</span>
             <h2 className="lp-h2" style={{ margin: 0 }}>
               Open your engineering observatory.
             </h2>
