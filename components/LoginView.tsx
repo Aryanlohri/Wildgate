@@ -28,10 +28,10 @@ export function LoginView({
 
   return (
     <main className="auth-shell">
-      <section className="auth-visual">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="lp-kicker">Wildgate · Identity</span>
-          <span className="wg-badge wg-badge--phosphor">Read-only scope</span>
+      <section className="auth-visual auth-bookplate">
+        <div className="auth-reticle-meta">
+          <span>Wildgate · Identity</span>
+          <span>Scope: read:user</span>
         </div>
 
         <div className="auth-visual__moon">
@@ -39,7 +39,12 @@ export function LoginView({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h2 style={{ margin: 0, fontSize: '1.55rem', letterSpacing: '-0.03em' }}>
+          <div className="auth-reticle-meta" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+            <span>Lat 00.0°</span>
+            <span>Mode: Readonly</span>
+            <span>Obs-01</span>
+          </div>
+          <h2 style={{ margin: '4px 0 0', fontSize: '1.65rem', fontWeight: 400, letterSpacing: '-0.02em' }}>
             One calm workspace for all eleven forensic lenses.
           </h2>
           <p style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.6, color: 'var(--text-muted)' }}>

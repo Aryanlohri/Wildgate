@@ -273,21 +273,26 @@ export function DashboardView({
 
         <div className="dash-repo-grid">
           {repos.map((r) => (
-            <Link key={r.full_name} href={`/repo/${r.full_name}`} className="dash-repo-card">
+            <Link key={r.full_name} href={`/repo/${r.full_name}`} className="dash-repo-open">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                  <strong style={{ fontSize: '0.92rem', color: 'var(--phosphor)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <strong style={{ fontSize: '1.05rem', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {r.full_name}
                   </strong>
-                  {r.language && <span className="wg-badge">{r.language}</span>}
+                  {r.language && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', fontFamily: 'var(--mono)', color: 'var(--text-muted)' }}>
+                      <span className="dash-lang-dot" aria-hidden="true" />
+                      {r.language}
+                    </span>
+                  )}
                 </div>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
-                  {r.description?.slice(0, 90) || 'No description provided.'}
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  {r.description?.slice(0, 92) || 'No description provided.'}
                 </span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-quiet)', fontFamily: 'var(--mono)' }}>
                 <span>★ {r.stargazers_count.toLocaleString('en-US')}</span>
-                <span>Inspect &rarr;</span>
+                <span style={{ color: 'var(--phosphor)' }}>Inspect &rarr;</span>
               </div>
             </Link>
           ))}
@@ -310,18 +315,17 @@ export function DashboardView({
               Clear history
             </button>
           </div>
-          <div className="dash-repo-grid">
+          <div className="dash-ledger">
             {history.slice(0, 6).map((h) => (
-              <Link key={h.id} href={h.href} className="dash-repo-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <strong style={{ fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {h.label}
-                  </strong>
-                  <span className="wg-badge">{h.kind}</span>
-                </div>
-                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
-                  {h.metric ?? 'Re-open →'}
+              <Link key={h.id} href={h.href} className="dash-ledger__row">
+                <strong style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: '1.08rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {h.label}
+                </strong>
+                <span className="dash-ledger__metric" style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
+                  {h.metric ?? 'Checked'}
                 </span>
+                <span className="wg-badge" style={{ justifyContent: 'center' }}>{h.kind}</span>
+                <span style={{ color: 'var(--phosphor)', textAlign: 'right' }}>&rarr;</span>
               </Link>
             ))}
           </div>
