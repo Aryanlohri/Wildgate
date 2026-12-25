@@ -213,10 +213,16 @@ export function CrimeSceneView() {
 
           <div className="wg-rows">
             {filtered.length === 0 ? (
-              <div className="wg-roast wg-roast--mint">Clean under this filter. Move along, officer.</div>
+              <div className="wg-empty-mark">
+                <svg width="40" height="40" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.6" aria-hidden="true">
+                  <circle cx="22" cy="22" r="15" />
+                  <path d="M15 22l5 5 9-10" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>Clean under this filter. Zero high-risk patterns flagged.</span>
+              </div>
             ) : (
               filtered.map((f) => (
-                <div key={f.id} className="wg-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+                <div key={f.id} className={`wg-evidence-row wg-evidence-row--${f.severity}`}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                     <span className={`wg-badge wg-badge--${f.severity === 'high' ? 'coral' : f.severity === 'medium' ? 'amber' : 'phosphor'}`}>
                       {f.severity.toUpperCase()} · {f.rule}

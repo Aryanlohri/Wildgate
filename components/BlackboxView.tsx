@@ -95,12 +95,15 @@ export function BlackboxView() {
       {report && (
         <div className="wg-two-col">
           <section className="wg-panel">
-            <h2 className="wg-panel__title">Incident Timeline</h2>
-            <div className="wg-rows">
+            <h2 className="wg-panel__title">Flight-Recorder Timeline</h2>
+            <div className="wg-spine">
               {report.timeline.map((t, i) => (
-                <div key={i} className="wg-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-                  <span className={`wg-badge wg-badge--${t.tone}`}>{t.step}</span>
-                  <span className="wg-row__mono" style={{ fontSize: '0.78rem' }}>{t.detail}</span>
+                <div key={i} className="wg-spine-item">
+                  <span className={`wg-spine-dot wg-spine-dot--${t.tone}`} aria-hidden="true" />
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: '0.68rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                    {t.step}
+                  </span>
+                  <span className="wg-row__mono" style={{ fontSize: '0.8rem', color: 'var(--text)' }}>{t.detail}</span>
                 </div>
               ))}
             </div>
@@ -131,6 +134,21 @@ export function BlackboxView() {
             </div>
           </section>
         </div>
+      )}
+
+      {!report && (
+        <section className="wg-panel">
+          <div className="wg-empty-mark">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.6" aria-hidden="true">
+              <circle cx="22" cy="22" r="15" />
+              <line x1="22" y1="3" x2="22" y2="11" />
+              <line x1="22" y1="33" x2="22" y2="41" />
+              <line x1="3" y1="22" x2="11" y2="22" />
+              <line x1="33" y1="22" x2="41" y2="22" />
+            </svg>
+            <span>Paste any Node, browser, Python, Go, or Rust stack trace to reconstruct the timeline.</span>
+          </div>
+        </section>
       )}
 
       {toast && <div className="wg-toast">{toast}</div>}

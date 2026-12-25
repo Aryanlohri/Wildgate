@@ -93,23 +93,22 @@ export function ArenaView() {
   if (done) {
     return (
       <main className="wg-page">
-        <section className="wg-page__hero">
-          <div>
-            <span className="wg-badge wg-badge--mint">11 · Zero-Day Orbit · Complete</span>
-            <h1 className="wg-page__title">
-              {score} / {ARENA_BUGS.length} — {rankTitle(score)}
-            </h1>
-            <p className="wg-page__sub">
-              Personal best: {best}/{ARENA_BUGS.length}. Prod survived another sprint—barely.
-            </p>
-            <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-              <button type="button" className="wg-btn wg-btn--primary" onClick={restart}>
-                Play again
-              </button>
-            </div>
-          </div>
-          <div className="wl-moon-inline">
+        <section className="wg-certificate wg-glass">
+          <span className="lp-kicker">Wildgate · Official Commendation</span>
+          <div style={{ width: 140 }} className="wl-moon-inline">
             <Moon variant="full" progress={score / ARENA_BUGS.length} />
+          </div>
+          <h1 style={{ margin: 0, fontSize: 'clamp(2.4rem, 5vw, 3.8rem)', fontWeight: 400, fontStyle: 'italic' }}>
+            {rankTitle(score)}
+          </h1>
+          <p className="wg-page__sub" style={{ textAlign: 'center' }}>
+            Identified {score} of {ARENA_BUGS.length} production incidents before orbit collapse.
+            Personal best: {best}/{ARENA_BUGS.length}.
+          </p>
+          <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+            <button type="button" className="wg-btn wg-btn--primary" onClick={restart}>
+              Run another orbit
+            </button>
           </div>
         </section>
       </main>
@@ -148,7 +147,12 @@ export function ArenaView() {
           <span className="wg-badge wg-badge--phosphor">{timeLeft}s remaining</span>
         </div>
 
-        <div className="wg-code-editor" role="group" aria-label="Interactive code challenge">
+        <div>
+          <div className="wg-ide-bar">
+            <span>incident-{String(index + 1).padStart(2, '0')}.ts</span>
+            <span>{bug.category} · {bug.severity}</span>
+          </div>
+          <div className="wg-code-editor" role="group" aria-label="Interactive code challenge">
           {bug.code.map((line, i) => {
             const cls = [
               'wg-code-line',
@@ -170,6 +174,7 @@ export function ArenaView() {
               </button>
             );
           })}
+          </div>
         </div>
 
         {answered && (

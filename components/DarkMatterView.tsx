@@ -192,9 +192,21 @@ export function DarkMatterView() {
                   </span>
                 )}
               </div>
-              <h1 className="wg-page__title" style={{ wordBreak: 'break-all' }}>
-                {result.finalUrl.replace(/^https?:\/\//, '')}
-              </h1>
+              <div className="wg-grade-hero">
+                <span className="wg-grade-giant">{result.grade}</span>
+                <div>
+                  <h1 className="wg-page__title" style={{ margin: 0, wordBreak: 'break-all' }}>
+                    {result.finalUrl.replace(/^https?:\/\//, '')}
+                  </h1>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                    TTFB {result.ttfbMs}MS · DOWNLOAD {result.downloadMs}MS · TOTAL {result.totalMs}MS
+                  </div>
+                </div>
+              </div>
+              <div className="wg-split-bar" style={{ marginTop: 12, maxWidth: 420 }} aria-hidden="true">
+                <div style={{ width: `${Math.max(8, (result.ttfbMs / Math.max(1, result.totalMs)) * 100)}%`, background: 'var(--phosphor)' }} />
+                <div style={{ flex: 1, background: 'var(--text-quiet)' }} />
+              </div>
               <div className={`wg-roast${result.grade === 'D' || result.grade === 'F' ? ' wg-roast--coral' : ''}`} style={{ marginTop: 12 }}>
                 {tone === 'executive'
                   ? `HTTP ${result.status} in ${result.totalMs}ms (TTFB ${result.ttfbMs}ms, ${(result.bytes / 1024).toFixed(1)} KB sampled). ${missingHeaders.length} recommended security header(s) absent.`
@@ -281,7 +293,21 @@ export function DarkMatterView() {
                   </button>
                 ))}
               </div>
-              <pre className="wg-mono-pre">{fixCode}</pre>
+              <div>
+                <div className="wg-code-chrome">
+                  <span>
+                    {fixTarget === 'nextjs'
+                      ? 'next.config.ts'
+                      : fixTarget === 'vercel'
+                        ? 'vercel.json'
+                        : fixTarget === 'nginx'
+                          ? 'nginx.conf'
+                          : 'worker.ts'}
+                  </span>
+                  <span>{missingHeaders.length} missing header{missingHeaders.length === 1 ? '' : 's'}</span>
+                </div>
+                <pre className="wg-mono-pre">{fixCode}</pre>
+              </div>
             </section>
           </div>
         </>
