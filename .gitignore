@@ -1,0 +1,16 @@
+# Dependencies & build
+node_modules
+.next
+out
+.env
+.env*.local
+
+# Legacy / local data
+.data
+public/rrweb.js
+
+# TypeScript / OS
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
