@@ -12,12 +12,29 @@
 **Inspect any GitHub user, repository, organization, pull request, live URL, raw `git diff`, or crash log from a single observatory.**
 
 [Getting Started](#getting-started) &nbsp;&middot;&nbsp;
+[Screenshots](#screenshots) &nbsp;&middot;&nbsp;
 [Modules](#the-11-modules--organization-matrix) &nbsp;&middot;&nbsp;
 [Endpoints](#api-endpoints) &nbsp;&middot;&nbsp;
 [Security & Privacy](#security--privacy) &nbsp;&middot;&nbsp;
 [Deploy](#deployment)
 
 </div>
+
+---
+
+## Screenshots
+
+| **Horizon** — Obsidian & warm champagne corona | **Paper** — Cotton-rag linen & graphite ink |
+| :---: | :---: |
+| ![Wildgate Horizon Hero](docs/screenshots/hero-horizon.png) | ![Wildgate Paper Hero](docs/screenshots/hero-paper.png) |
+
+| **Command Center** (`/dashboard`) | **Repository Dossier** (`/repo/oven-sh/bun`) |
+| :---: | :---: |
+| ![Wildgate Dashboard](docs/screenshots/dashboard.png) | ![Wildgate Repo Dossier](docs/screenshots/repo-dossier.png) |
+
+| **Orbit War** (`/war`) | **PR Crime Scene** (`/crime-scene`) |
+| :---: | :---: |
+| ![Wildgate Orbit War](docs/screenshots/orbit-war.png) | ![Wildgate PR Crime Scene](docs/screenshots/crime-scene.png) |
 
 ---
 
