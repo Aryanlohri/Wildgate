@@ -13,8 +13,8 @@ async function loadSide(raw: string): Promise<WarSide> {
       label: r.repo.full_name,
       kind: 'repo',
       metrics: [
-        { name: 'Stars', value: r.repo.stargazers_count, display: r.repo.stargazers_count.toLocaleString() },
-        { name: 'Forks', value: r.repo.forks_count, display: r.repo.forks_count.toLocaleString() },
+        { name: 'Stars', value: r.repo.stargazers_count, display: r.repo.stargazers_count.toLocaleString('en-US') },
+        { name: 'Forks', value: r.repo.forks_count, display: r.repo.forks_count.toLocaleString('en-US') },
         { name: 'Bus Factor', value: r.busFactor.score, display: String(r.busFactor.score) },
         { name: 'Freshness Score', value: freshness, display: `${r.graveyard.daysSincePush}d ago` },
         { name: 'Recent Commits', value: r.commitCount, display: String(r.commitCount) },
@@ -26,9 +26,9 @@ async function loadSide(raw: string): Promise<WarSide> {
     label: `@${u.user.login}`,
     kind: 'user',
     metrics: [
-      { name: 'Followers', value: u.user.followers, display: u.user.followers.toLocaleString() },
-      { name: 'Public Repos', value: u.user.public_repos, display: u.user.public_repos.toLocaleString() },
-      { name: 'Scanned Stars', value: u.totalStars, display: u.totalStars.toLocaleString() },
+      { name: 'Followers', value: u.user.followers, display: u.user.followers.toLocaleString('en-US') },
+      { name: 'Public Repos', value: u.user.public_repos, display: u.user.public_repos.toLocaleString('en-US') },
+      { name: 'Scanned Stars', value: u.totalStars, display: u.totalStars.toLocaleString('en-US') },
       { name: 'Midnight Commits %', value: u.afterMidnightPct, display: `${u.afterMidnightPct}%` },
       { name: 'Top Languages', value: u.topLanguages.length, display: String(u.topLanguages.length) },
     ],

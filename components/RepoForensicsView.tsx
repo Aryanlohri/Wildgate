@@ -206,12 +206,12 @@ export function RepoForensicsView({
           <section className="wg-stats">
             <div className="wg-stat">
               <span className="wg-stat__label">Stars</span>
-              <span className="wg-stat__value">{data.repo.stargazers_count.toLocaleString()}</span>
-              <span className="wg-stat__hint">{data.repo.forks_count.toLocaleString()} forks</span>
+              <span className="wg-stat__value">{data.repo.stargazers_count.toLocaleString('en-US')}</span>
+              <span className="wg-stat__hint">{data.repo.forks_count.toLocaleString('en-US')} forks</span>
             </div>
             <div className="wg-stat">
               <span className="wg-stat__label">Open Issues</span>
-              <span className="wg-stat__value">{data.repo.open_issues_count.toLocaleString()}</span>
+              <span className="wg-stat__value">{data.repo.open_issues_count.toLocaleString('en-US')}</span>
               <span className="wg-stat__hint">Default branch: {data.repo.default_branch}</span>
             </div>
             <div className="wg-stat">
@@ -302,8 +302,8 @@ export function RepoForensicsView({
                   <span className="wg-stat__label">Cause of Death</span>
                   <strong style={{ fontSize: '1.1rem' }}>{data.graveyard.causeOfDeath}</strong>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    Born {new Date(data.repo.created_at).toLocaleDateString()} · Last heartbeat{' '}
-                    {new Date(data.repo.pushed_at).toLocaleDateString()}
+                    Born {data.repo.created_at.slice(0, 10)} · Last heartbeat{' '}
+                    {data.repo.pushed_at.slice(0, 10)}
                   </span>
                 </div>
                 <div className="wg-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>

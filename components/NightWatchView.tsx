@@ -84,7 +84,7 @@ export function NightWatchView({
           {data && (
             <>
               <Link
-                href={`/war?a=${encodeURIComponent(data.user.login)}&b=torvalds`}
+                href={`/war?a=${encodeURIComponent(data.user.login)}&b=${data.user.login.toLowerCase() === 'torvalds' ? 'gaearon' : 'torvalds'}`}
                 className="wg-btn wg-btn--sm"
               >
                 Challenge in Orbit War
@@ -128,8 +128,8 @@ export function NightWatchView({
               </h1>
               <p className="wg-page__sub">
                 {data.user.name ? `${data.user.name} · ` : ''}
-                {data.user.public_repos.toLocaleString()} public repos ·{' '}
-                {data.user.followers.toLocaleString()} followers · {data.analyzedCommits} recent push
+                {data.user.public_repos.toLocaleString('en-US')} public repos ·{' '}
+                {data.user.followers.toLocaleString('en-US')} followers · {data.analyzedCommits} recent push
                 signals analyzed.
               </p>
               <div className={`wg-roast${data.afterMidnightPct >= 30 ? ' wg-roast--coral' : ''}`} style={{ marginTop: 14 }}>
@@ -159,7 +159,7 @@ export function NightWatchView({
             </div>
             <div className="wg-stat">
               <span className="wg-stat__label">Stars Scanned</span>
-              <span className="wg-stat__value">{data.totalStars.toLocaleString()}</span>
+              <span className="wg-stat__value">{data.totalStars.toLocaleString('en-US')}</span>
               <span className="wg-stat__hint">Across {data.reposScanned} latest repos</span>
             </div>
           </section>
@@ -203,7 +203,7 @@ export function NightWatchView({
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem' }}>
                           <span>{l.name}</span>
                           <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
-                            {l.count} repos
+                            {l.count} {l.count === 1 ? 'repo' : 'repos'}
                           </span>
                         </div>
                         <div className="wg-bar">
