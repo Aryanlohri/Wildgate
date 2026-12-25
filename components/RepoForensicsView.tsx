@@ -234,6 +234,12 @@ export function RepoForensicsView({
 
       {data && (
         <>
+          <div className="wg-print-masthead">
+            <span>Wildgate · Engineering Dossier</span>
+            <span>{data.repo.full_name} · Grade {data.readiness.grade} ({data.readiness.score}/100)</span>
+            <span>{data.repo.pushed_at.slice(0, 10)}</span>
+          </div>
+
           {drift && (
             <div className="wg-roast" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
               <span>{drift}</span>
@@ -259,11 +265,19 @@ export function RepoForensicsView({
                 )}
               </div>
 
-              <h1 className="wg-page__title">
-                <a href={data.repo.html_url} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-                  {data.repo.full_name} <span style={{ fontSize: '0.55em', color: 'var(--text-muted)' }}>↗</span>
-                </a>
-              </h1>
+              <div className="wg-grade-hero">
+                <span className="wg-grade-giant">{data.readiness.grade}</span>
+                <div>
+                  <h1 className="wg-page__title" style={{ margin: 0 }}>
+                    <a href={data.repo.html_url} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                      {data.repo.full_name} <span style={{ fontSize: '0.5em', color: 'var(--text-muted)' }}>↗</span>
+                    </a>
+                  </h1>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                    READINESS SCORE {data.readiness.score}/100
+                  </div>
+                </div>
+              </div>
               <p className="wg-page__sub">
                 {data.repo.description ?? 'No description provided.'}
               </p>

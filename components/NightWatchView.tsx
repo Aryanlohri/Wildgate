@@ -200,21 +200,29 @@ export function NightWatchView({
               <h2 className="wg-panel__title">24-Hour Lunar Commit Clock (UTC)</h2>
               <span className="wg-badge wg-badge--coral">Coral = midnight – 04:59</span>
             </div>
-            <div className="wg-hours">
-              {data.hoursUtc.map((count, hour) => {
-                const pct = Math.max(4, Math.round((count / maxHour) * 100));
-                const isNight = hour >= 0 && hour <= 4;
-                const isPeak = hour === data.peakHour && count > 0;
-                return (
-                  <div key={hour} className="wg-hour" title={`${String(hour).padStart(2, '0')}:00 UTC — ${count} events`}>
-                    <div
-                      className={`wg-hour__bar${isPeak ? ' wg-hour__bar--peak' : isNight && count > 0 ? ' wg-hour__bar--night' : ''}`}
-                      style={{ height: `${pct}%` }}
-                    />
-                    <span className="wg-hour__lbl">{hour % 3 === 0 ? String(hour).padStart(2, '0') : ''}</span>
-                  </div>
-                );
-              })}
+            <div className="wg-hours-dusk">
+              <div className="wg-hours">
+                {data.hoursUtc.map((count, hour) => {
+                  const pct = Math.max(4, Math.round((count / maxHour) * 100));
+                  const isNight = hour >= 0 && hour <= 4;
+                  const isPeak = hour === data.peakHour && count > 0;
+                  return (
+                    <div key={hour} className="wg-hour" title={`${String(hour).padStart(2, '0')}:00 UTC — ${count} events`}>
+                      <div
+                        className={`wg-hour__bar${isPeak ? ' wg-hour__bar--peak' : isNight && count > 0 ? ' wg-hour__bar--night' : ''}`}
+                        style={{ height: `${pct}%` }}
+                      />
+                      <span className="wg-hour__lbl">{hour % 6 === 0 ? `${String(hour).padStart(2, '0')}` : ''}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontFamily: 'var(--mono)', fontSize: '0.64rem', color: 'var(--text-quiet)', letterSpacing: '0.12em' }}>
+                <span>00:00 MIDNIGHT</span>
+                <span>06:00 DAWN</span>
+                <span>12:00 NOON</span>
+                <span>18:00 DUSK</span>
+              </div>
             </div>
           </section>
 
@@ -262,10 +270,8 @@ export function NightWatchView({
                   </span>
                 ) : (
                   data.sampleMessages.map((msg, i) => (
-                    <div key={i} className="wg-row">
-                      <span className="wg-row__mono" style={{ color: 'var(--phosphor)' }}>
-                        “{msg}”
-                      </span>
+                    <div key={i} className="wg-marginalia">
+                      “{msg}”
                     </div>
                   ))
                 )}

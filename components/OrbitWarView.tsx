@@ -79,7 +79,7 @@ export function OrbitWarView({
               <span className="wg-badge wg-badge--amber">04 · Orbit War</span>
               <h1 className="wg-page__title">
                 <span style={{ color: 'var(--phosphor)' }}>{sideA.label}</span>
-                <span style={{ color: 'var(--text-muted)', margin: '0 10px', fontSize: '0.7em' }}>vs</span>
+                <span className="wg-war-vs" aria-label="versus">vs</span>
                 <span style={{ color: 'var(--amber)' }}>{sideB.label}</span>
               </h1>
               <div className="wg-roast wg-roast--amber" style={{ marginTop: 12 }}>
@@ -118,11 +118,11 @@ export function OrbitWarView({
                         {mb.display}
                       </strong>
                     </div>
-                    <div className="wg-two-col" style={{ gap: 8 }}>
-                      <div className="wg-bar">
+                    <div className="wg-tug-grid">
+                      <div className="wg-tug-left">
                         <div className="wg-bar__fill" style={{ width: `${(m.value / max) * 100}%` }} />
                       </div>
-                      <div className="wg-bar">
+                      <div className="wg-tug-right">
                         <div className="wg-bar__fill wg-bar__fill--amber" style={{ width: `${(mb.value / max) * 100}%` }} />
                       </div>
                     </div>
