@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ARENA_BUGS } from '@/lib/arenaBugs';
+import { playSonar, playTick } from '@/lib/sound';
 import { Moon } from './Moon';
 
 const ROUND_SECONDS = 60;
@@ -37,7 +38,10 @@ export function ArenaView() {
   useEffect(() => {
     if (answered || done) return;
     const id = setInterval(() => {
-      setTimeLeft((t) => (t <= 1 ? 0 : t - 1));
+      setTimeLeft((t) => {
+        if (t <= 6 && t > 1) playTick(880, 0.03, 0.018);
+        return t <= 1 ? 0 : t - 1;
+      });
     }, 1000);
     return () => clearInterval(id);
   }, [answered, done, index]);
@@ -46,6 +50,7 @@ export function ArenaView() {
     if (answered || done) return;
     setSelected(lineIdx);
     if (lineIdx === bug.bugLine) {
+      playSonar(true);
       const nextScore = score + 1;
       setScore(nextScore);
       setStreak((s) => s + 1);
@@ -58,6 +63,7 @@ export function ArenaView() {
         }
       }
     } else {
+      playSonar(false);
       setStreak(0);
     }
   };

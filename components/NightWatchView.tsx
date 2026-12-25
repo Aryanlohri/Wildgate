@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { NightWatchReport } from '@/lib/github';
 import { downloadSvgCard } from '@/lib/cardExport';
+import { recordHistory } from '@/lib/history';
+import { useTone } from './ToneContext';
 import { Moon, type MoonMarker } from './Moon';
 
 export function NightWatchView({
@@ -17,8 +19,20 @@ export function NightWatchView({
   error: string | null;
 }) {
   const router = useRouter();
+  const { tone, toggleTone } = useTone();
   const [userInput, setUserInput] = useState(initialUser);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!data) return;
+    recordHistory({
+      id: `user:${data.user.login}`,
+      kind: 'user',
+      label: `@${data.user.login}`,
+      href: `/night-watch/${encodeURIComponent(data.user.login)}`,
+      metric: `${data.archetype} · ${data.afterMidnightPct}% nocturnal`,
+    });
+  }, [data]);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -41,7 +55,8 @@ export function NightWatchView({
         return {
           angle,
           size: 0.7 + intensity * 1.4,
-          color: isNight ? '#ff8b7b' : intensity > 0.75 ? '#cfeaff' : '#7ea8d8',
+          color: isNight ? '#e57a6e' : intensity > 0.75 ? '#ece8e1' : '#9c968d',
+          label: `${String(hour).padStart(2, '0')}:00 UTC · ${count} event${count === 1 ? '' : 's'}`,
         };
       })
       .filter((m): m is MoonMarker => m !== null);
@@ -133,7 +148,22 @@ export function NightWatchView({
                 signals analyzed.
               </p>
               <div className={`wg-roast${data.afterMidnightPct >= 30 ? ' wg-roast--coral' : ''}`} style={{ marginTop: 14 }}>
-                {data.roast}
+                {tone === 'executive'
+                  ? `${data.afterMidnightPct}% of sampled push activity occurred between 00:00 and 04:59 UTC. Peak volume: ${data.peakDay} at ${String(data.peakHour).padStart(2, '0')}:00 UTC.`
+                  : data.roast}
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button type="button" className="wg-btn wg-btn--sm wg-btn--ghost" onClick={toggleTone}>
+                  Tone: {tone === 'executive' ? 'Executive' : 'Dry Wit'}
+                </button>
+                <a
+                  href={`https://github.com/${data.user.login}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="wg-btn wg-btn--sm wg-btn--ghost"
+                >
+                  Open on GitHub ↗
+                </a>
               </div>
             </div>
             <div className="wl-moon-inline">

@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SAMPLE_DIFF, scanGitDiff } from '@/lib/diffScan';
+import { useTone } from './ToneContext';
 import { Moon, type MoonMarker } from './Moon';
 
 export function CrimeSceneView() {
   const sp = useSearchParams();
+  const { tone, toggleTone } = useTone();
   const [diff, setDiff] = useState(SAMPLE_DIFF);
   const [prInput, setPrInput] = useState(sp.get('pr') || '');
   const [loadingPr, setLoadingPr] = useState(false);
@@ -114,7 +116,17 @@ export function CrimeSceneView() {
               }`}
               style={{ marginTop: 12 }}
             >
-              {report.verdict}
+              {tone === 'executive' ? report.executiveVerdict : report.verdict}
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+              <button type="button" className="wg-btn wg-btn--sm wg-btn--ghost" onClick={toggleTone}>
+                Tone: {tone === 'executive' ? 'Executive' : 'Dry Wit'}
+              </button>
+              {report.secretsRedacted > 0 && (
+                <span className="wg-badge wg-badge--coral">
+                  {report.secretsRedacted} secret{report.secretsRedacted > 1 ? 's' : ''} auto-redacted
+                </span>
+              )}
             </div>
           </div>
           <div className="wl-moon-inline">
@@ -132,16 +144,34 @@ export function CrimeSceneView() {
         <div className="wg-panel__head">
           <h2 className="wg-panel__title">Raw git diff (never uploaded)</h2>
           {report && (
-            <button
-              type="button"
-              className="wg-btn wg-btn--sm wg-btn--primary"
-              onClick={async () => {
-                await navigator.clipboard.writeText(report.markdown);
-                notify('PR review comment markdown copied.');
-              }}
-            >
-              Copy Review Markdown
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="wg-btn wg-btn--sm"
+                onClick={() => {
+                  const blob = new Blob([report.sarif], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'wildgate-findings.sarif.json';
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  notify('SARIF 2.1.0 report downloaded.');
+                }}
+              >
+                Export SARIF
+              </button>
+              <button
+                type="button"
+                className="wg-btn wg-btn--sm wg-btn--primary"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(report.markdown);
+                  notify('Redacted PR review markdown copied.');
+                }}
+              >
+                Copy Review Markdown
+              </button>
+            </div>
           )}
         </div>
         <textarea
@@ -181,11 +211,13 @@ export function CrimeSceneView() {
                       {f.severity.toUpperCase()} · {f.rule}
                     </span>
                     <span style={{ fontFamily: 'var(--mono)', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                      {f.file}
+                      {f.file}:{f.line}
                     </span>
                   </div>
                   <pre className="wg-mono-pre">{f.snippet}</pre>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{f.roast}</span>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                    {tone === 'executive' ? f.executive : f.roast}
+                  </span>
                 </div>
               ))
             )}

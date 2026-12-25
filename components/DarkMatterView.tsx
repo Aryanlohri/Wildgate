@@ -4,39 +4,122 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { ProbeResult } from '@/app/api/probe/route';
+import { recordHistory } from '@/lib/history';
+import { useTone } from './ToneContext';
+import { OrbitalLoader } from './OrbitalLoader';
 import { Moon } from './Moon';
+
+type FixTarget = 'nextjs' | 'vercel' | 'nginx' | 'cloudflare';
+
+function buildHeaderFix(target: FixTarget, missing: string[]): string {
+  const map: Record<string, { key: string; value: string }> = {
+    'strict-transport-security': { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+    'content-security-policy': { key: 'Content-Security-Policy', value: "default-src 'self'; frame-ancestors 'none'" },
+    'x-content-type-options': { key: 'X-Content-Type-Options', value: 'nosniff' },
+    'x-frame-options': { key: 'X-Frame-Options', value: 'DENY' },
+    'referrer-policy': { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  };
+  const list = missing.map((m) => map[m]).filter(Boolean);
+  if (list.length === 0) return '// All recommended security headers are already present.';
+
+  if (target === 'nextjs') {
+    return `// next.config.ts
+export default {
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+${list.map((h) => `          { key: '${h.key}', value: "${h.value}" },`).join('\n')}
+        ],
+      },
+    ];
+  },
+};`;
+  }
+  if (target === 'vercel') {
+    return JSON.stringify(
+      {
+        headers: [
+          {
+            source: '/(.*)',
+            headers: list.map((h) => ({ key: h.key, value: h.value })),
+          },
+        ],
+      },
+      null,
+      2,
+    );
+  }
+  if (target === 'nginx') {
+    return list.map((h) => `add_header ${h.key} "${h.value}" always;`).join('\n');
+  }
+  return `// Cloudflare Workers response wrapper
+const headers = new Headers(response.headers);
+${list.map((h) => `headers.set('${h.key}', "${h.value}");`).join('\n')}
+return new Response(response.body, { ...response, headers });`;
+}
 
 export function DarkMatterView() {
   const sp = useSearchParams();
+  const { tone, toggleTone } = useTone();
   const initial = sp.get('url') || 'https://github.com';
   const [url, setUrl] = useState(initial);
   const [loading, setLoading] = useState(false);
+  const [medianMode, setMedianMode] = useState(false);
+  const [runSamples, setRunSamples] = useState<number[]>([]);
   const [result, setResult] = useState<ProbeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fixTarget, setFixTarget] = useState<FixTarget>('nextjs');
+  const [toast, setToast] = useState<string | null>(null);
 
-  const runProbe = useCallback(async (target: string) => {
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2300);
+  };
+
+  const runProbe = useCallback(async (target: string, useMedian = medianMode) => {
     const clean = target.trim();
     if (!clean) return;
     setLoading(true);
     setError(null);
+    setRunSamples([]);
     try {
-      const res = await fetch(`/api/probe?url=${encodeURIComponent(clean)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Probe failed.');
-      setResult(data as ProbeResult);
+      const runs = useMedian ? 3 : 1;
+      const results: ProbeResult[] = [];
+      for (let i = 0; i < runs; i++) {
+        const res = await fetch(`/api/probe?url=${encodeURIComponent(clean)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Probe failed.');
+        results.push(data as ProbeResult);
+      }
+      results.sort((a, b) => a.totalMs - b.totalMs);
+      const chosen = results[Math.floor(results.length / 2)];
+      setRunSamples(results.map((r) => r.totalMs));
+      setResult(chosen);
+      recordHistory({
+        id: `url:${chosen.finalUrl}`,
+        kind: 'url',
+        label: chosen.finalUrl.replace(/^https?:\/\//, ''),
+        href: `/dark-matter?url=${encodeURIComponent(chosen.url)}`,
+        metric: `Grade ${chosen.grade} · ${chosen.totalMs}ms`,
+        numeric: { totalMs: chosen.totalMs },
+      });
     } catch (err: any) {
       setResult(null);
       setError(err?.message ?? 'Failed to probe target.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [medianMode]);
 
   useEffect(() => {
-    runProbe(initial);
-  }, [initial, runProbe]);
+    runProbe(initial, false);
+  }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const progress = result ? Math.min(1, result.totalMs / 1500) : loading ? 0.35 : 0;
+  const missingHeaders = result ? result.securityHeaders.filter((h) => !h.present).map((h) => h.name) : [];
+  const fixCode = buildHeaderFix(fixTarget, missingHeaders);
 
   return (
     <main className="wg-page">
@@ -45,7 +128,7 @@ export function DarkMatterView() {
           className="wg-inline-form"
           onSubmit={(e) => {
             e.preventDefault();
-            runProbe(url);
+            runProbe(url, medianMode);
           }}
         >
           <input
@@ -54,41 +137,63 @@ export function DarkMatterView() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
+          <button
+            type="button"
+            className={`wg-btn wg-btn--sm${medianMode ? ' wg-btn--primary' : ''}`}
+            onClick={() => setMedianMode((v) => !v)}
+            title="Run 3 sequential probes and display the median"
+          >
+            3-run median: {medianMode ? 'On' : 'Off'}
+          </button>
           <button type="submit" className="wg-btn wg-btn--primary" disabled={loading}>
-            {loading ? 'Probing orbit…' : 'Probe URL'}
+            {loading ? 'Probing…' : 'Probe URL'}
           </button>
           {result && (
-            <Link
-              href={`/speed-duel?a=${encodeURIComponent(result.url)}&b=${encodeURIComponent('https://example.com')}`}
-              className="wg-btn wg-btn--sm"
-            >
-              Race in Speed Duel
-            </Link>
+            <>
+              <button type="button" className="wg-btn wg-btn--sm wg-btn--ghost" onClick={toggleTone}>
+                {tone === 'executive' ? 'Executive' : 'Dry Wit'}
+              </button>
+              <Link
+                href={`/speed-duel?a=${encodeURIComponent(result.url)}&b=${encodeURIComponent('https://example.com')}`}
+                className="wg-btn wg-btn--sm"
+              >
+                Speed Duel
+              </Link>
+            </>
           )}
         </form>
       </section>
 
       {error && <div className="wg-error">{error}</div>}
-      {loading && !result && <div className="wg-loading">Sending telemetry ping into orbit…</div>}
+      {loading && !result && (
+        <OrbitalLoader
+          label={medianMode ? 'Running 3-pass median telemetry probe' : 'Probing target endpoint'}
+          steps={['Validating public DNS (SSRF guard)', 'Measuring TTFB & body stream', 'Auditing security headers']}
+        />
+      )}
 
       {result && (
         <>
           <section className="wg-page__hero">
             <div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span className="wg-badge wg-badge--phosphor">07 · Dark Matter</span>
-                <span className={`wg-badge wg-badge--${result.status < 400 ? 'mint' : 'coral'}`}>
-                  HTTP {result.status}
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span className="wg-mono-tag">
+                  <span className={`wg-mono-tag__dot${result.grade === 'D' || result.grade === 'F' ? ' wg-mono-tag__dot--risk' : ''}`} />
+                  <span>Grade {result.grade} · HTTP {result.status}</span>
                 </span>
-                <span className={`wg-badge wg-badge--${result.grade === 'S' || result.grade === 'A' ? 'mint' : result.grade === 'B' ? 'amber' : 'coral'}`}>
-                  Grade {result.grade}
-                </span>
+                {runSamples.length > 1 && (
+                  <span className="wg-badge" style={{ fontFamily: 'var(--mono)' }}>
+                    Median of [{runSamples.join('ms, ')}ms]
+                  </span>
+                )}
               </div>
               <h1 className="wg-page__title" style={{ wordBreak: 'break-all' }}>
                 {result.finalUrl.replace(/^https?:\/\//, '')}
               </h1>
               <div className={`wg-roast${result.grade === 'D' || result.grade === 'F' ? ' wg-roast--coral' : ''}`} style={{ marginTop: 12 }}>
-                {result.verdict}
+                {tone === 'executive'
+                  ? `HTTP ${result.status} in ${result.totalMs}ms (TTFB ${result.ttfbMs}ms, ${(result.bytes / 1024).toFixed(1)} KB sampled). ${missingHeaders.length} recommended security header(s) absent.`
+                  : result.verdict}
               </div>
             </div>
             <div className="wl-moon-inline">
@@ -114,7 +219,7 @@ export function DarkMatterView() {
             </div>
             <div className="wg-stat">
               <span className="wg-stat__label">Cache-Control</span>
-              <span className="wg-stat__value" style={{ fontSize: '0.88rem', fontFamily: 'var(--mono)' }}>
+              <span className="wg-stat__value" style={{ fontSize: '0.86rem', fontFamily: 'var(--mono)' }}>
                 {result.cacheControl.slice(0, 28)}
               </span>
               <span className="wg-stat__hint">{result.redirected ? 'Redirected' : 'Direct response'}</span>
@@ -137,24 +242,38 @@ export function DarkMatterView() {
             </section>
 
             <section className="wg-panel">
-              <h2 className="wg-panel__title">Forensic Findings</h2>
-              <div className="wg-rows">
-                {result.findings.length === 0 ? (
-                  <div className="wg-roast wg-roast--mint">
-                    Zero complaints found. Rare sighting—take a screenshot.
-                  </div>
-                ) : (
-                  result.findings.map((f, i) => (
-                    <div key={i} className="wg-row">
-                      <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>{f}</span>
-                    </div>
-                  ))
-                )}
+              <div className="wg-panel__head">
+                <h2 className="wg-panel__title">Copyable Fix Snippets</h2>
+                <button
+                  type="button"
+                  className="wg-btn wg-btn--sm"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(fixCode);
+                    notify(`Copied ${fixTarget} security header snippet.`);
+                  }}
+                >
+                  Copy snippet
+                </button>
               </div>
+              <div className="wg-tabs">
+                {(['nextjs', 'vercel', 'nginx', 'cloudflare'] as FixTarget[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`wg-tab${fixTarget === t ? ' wg-tab--active' : ''}`}
+                    onClick={() => setFixTarget(t)}
+                  >
+                    {t === 'nextjs' ? 'Next.js' : t === 'vercel' ? 'Vercel' : t === 'nginx' ? 'Nginx' : 'Cloudflare'}
+                  </button>
+                ))}
+              </div>
+              <pre className="wg-mono-pre">{fixCode}</pre>
             </section>
           </div>
         </>
       )}
+
+      {toast && <div className="wg-toast">{toast}</div>}
     </main>
   );
 }

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { detectIntent, MODULES } from '@/lib/router';
+import { readHistory, type HistoryEntry } from '@/lib/history';
+import { useTone } from './ToneContext';
 
 export function CommandPalette({
   open,
@@ -12,8 +14,10 @@ export function CommandPalette({
   onOpenChange: (next: boolean) => void;
 }) {
   const router = useRouter();
+  const { tone, toggleTone } = useTone();
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);
+  const [recents, setRecents] = useState<HistoryEntry[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -33,6 +37,7 @@ export function CommandPalette({
     if (open) {
       setQ('');
       setIdx(0);
+      setRecents(readHistory().slice(0, 4));
       setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [open]);
@@ -105,6 +110,39 @@ export function CommandPalette({
           }}
         />
         <div className="wg-cmd__list">
+          {!q.trim() && recents.length > 0 && (
+            <div style={{ padding: '6px 12px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: '0.64rem', letterSpacing: '0.14em', color: 'var(--text-quiet)', textTransform: 'uppercase' }}>
+                Recent Investigations
+              </span>
+              <button
+                type="button"
+                className="wg-btn wg-btn--sm wg-btn--ghost"
+                style={{ height: 22, padding: '0 8px', fontSize: '0.68rem' }}
+                onClick={toggleTone}
+              >
+                Tone: {tone === 'executive' ? 'Executive' : 'Dry Wit'}
+              </button>
+            </div>
+          )}
+          {!q.trim() &&
+            recents.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className="wg-cmd__item"
+                onClick={() => go(r.href)}
+              >
+                <div>
+                  <div style={{ fontWeight: 500, fontSize: '0.86rem' }}>{r.label}</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
+                    {r.metric ?? r.kind}
+                  </div>
+                </div>
+                <span className="wg-badge">{r.kind}</span>
+              </button>
+            ))}
+
           {intent && (
             <button
               type="button"

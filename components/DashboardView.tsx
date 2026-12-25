@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { detectIntent, MODULES } from '@/lib/router';
+import { clearHistory, readHistory, type HistoryEntry } from '@/lib/history';
+import { useTone } from './ToneContext';
 import { Moon } from './Moon';
 
 export type DashboardRepo = {
@@ -31,30 +33,23 @@ export function DashboardView({
   rateLimit: { remaining: number; limit: number } | null;
 }) {
   const router = useRouter();
+  const { tone, setTone } = useTone();
   const [query, setQuery] = useState('');
-  const [tone, setTone] = useState<'executive' | 'wit'>('wit');
   const [watchlist, setWatchlist] = useState<string[]>([]);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [watchInput, setWatchInput] = useState('');
 
   useEffect(() => {
     try {
       const savedWatch = JSON.parse(localStorage.getItem('wg:watchlist') || '[]');
       if (Array.isArray(savedWatch)) setWatchlist(savedWatch.slice(0, 8));
-      const savedTone = localStorage.getItem('wg:tone');
-      if (savedTone === 'executive' || savedTone === 'wit') setTone(savedTone);
     } catch {
       // Ignore storage failure
     }
+    setHistory(readHistory());
   }, []);
 
-  const toggleTone = (next: 'executive' | 'wit') => {
-    setTone(next);
-    try {
-      localStorage.setItem('wg:tone', next);
-    } catch {
-      // Ignore
-    }
-  };
+  const toggleTone = (next: 'executive' | 'wit') => setTone(next);
 
   const addWatch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -276,6 +271,40 @@ export function DashboardView({
           ))}
         </div>
       </section>
+
+      {/* Recent Investigations History */}
+      {history.length > 0 && (
+        <section className="wg-panel">
+          <div className="wg-panel__head">
+            <h2 className="wg-panel__title">Recent Investigations</h2>
+            <button
+              type="button"
+              className="wg-btn wg-btn--sm wg-btn--ghost"
+              onClick={() => {
+                clearHistory();
+                setHistory([]);
+              }}
+            >
+              Clear history
+            </button>
+          </div>
+          <div className="dash-repo-grid">
+            {history.slice(0, 6).map((h) => (
+              <Link key={h.id} href={h.href} className="dash-repo-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <strong style={{ fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {h.label}
+                  </strong>
+                  <span className="wg-badge">{h.kind}</span>
+                </div>
+                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
+                  {h.metric ?? 'Re-open →'}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Complete 11-Module Directory */}
       {WINGS.map((wing) => {

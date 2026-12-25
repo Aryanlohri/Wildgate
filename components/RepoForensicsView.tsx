@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { RepoForensicsReport } from '@/lib/github';
 import { downloadSvgCard } from '@/lib/cardExport';
+import { recordHistory } from '@/lib/history';
+import { playTick } from '@/lib/sound';
+import { useTone } from './ToneContext';
 import { Moon, type MoonMarker } from './Moon';
 
 type RepoTab = 'blast' | 'graveyard' | 'bus' | 'tarot';
@@ -28,51 +31,102 @@ export function RepoForensicsView({
   error: string | null;
 }) {
   const router = useRouter();
+  const { tone, toggleTone } = useTone();
   const [tab, setTab] = useState<RepoTab>(initialTab);
   const [slug, setSlug] = useState(initialSlug);
   const [flipped, setFlipped] = useState<Record<number, boolean>>({});
+  const [showFormula, setShowFormula] = useState(false);
+  const [drift, setDrift] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const notify = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2400);
+    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2500);
   };
+
+  // Persist visit history + compute drift delta against previous inspection
+  useEffect(() => {
+    if (!data) return;
+    const { previous } = recordHistory({
+      id: `repo:${data.repo.full_name}`,
+      kind: 'repo',
+      label: data.repo.full_name,
+      href: `/repo/${data.repo.full_name}`,
+      metric: `Grade ${data.readiness.grade} · Bus ${data.busFactor.score}`,
+      numeric: {
+        busFactor: data.busFactor.score,
+        landmine: data.blastRadius.landmineScore,
+        gradeScore: data.readiness.score,
+      },
+    });
+    if (previous?.numeric) {
+      const notes: string[] = [];
+      if (
+        previous.numeric.gradeScore !== undefined &&
+        previous.numeric.gradeScore !== data.readiness.score
+      ) {
+        const diff = data.readiness.score - previous.numeric.gradeScore;
+        notes.push(`Readiness ${diff > 0 ? `+${diff}` : diff}`);
+      }
+      if (
+        previous.numeric.busFactor !== undefined &&
+        previous.numeric.busFactor !== data.busFactor.score
+      ) {
+        notes.push(`Bus Factor ${previous.numeric.busFactor} → ${data.busFactor.score}`);
+      }
+      if (
+        previous.numeric.landmine !== undefined &&
+        previous.numeric.landmine !== data.blastRadius.landmineScore
+      ) {
+        const diff = data.blastRadius.landmineScore - previous.numeric.landmine;
+        notes.push(`Landmine ${diff > 0 ? `+${diff}` : diff}`);
+      }
+      setDrift(notes.length > 0 ? `Since last inspection: ${notes.join(' · ')}` : null);
+    }
+  }, [data]);
 
   const markers = useMemo<MoonMarker[]>(() => {
     if (!data) return [];
     if (tab === 'blast') {
       return data.blastRadius.hotFiles.map((f, i) => ({
         angle: (i / Math.max(1, data.blastRadius.hotFiles.length)) * Math.PI * 2,
-        color: i < 2 ? '#ff8b7b' : i < 5 ? '#ffd27d' : '#cfeaff',
+        color: i < 2 ? '#e57a6e' : i < 5 ? '#e6dfd5' : '#ece8e1',
         size: 0.75 + Math.min(1.3, f.touches * 0.25),
+        label: `${f.path.split('/').pop()} · ${f.touches} touches`,
       }));
     }
     if (tab === 'bus') {
       return data.busFactor.contributors.map((c, i) => ({
         angle: (i / Math.max(1, data.busFactor.contributors.length)) * Math.PI * 2,
-        color: i === 0 && data.busFactor.score <= 1 ? '#ff8b7b' : '#cfeaff',
+        color: i === 0 && data.busFactor.score <= 1 ? '#e57a6e' : '#ece8e1',
         size: 0.7 + (c.sharePct / 100) * 2.2,
+        label: `@${c.login} · ${c.sharePct}%`,
       }));
     }
     if (tab === 'graveyard') {
-      const color =
-        data.graveyard.status === 'Alive'
-          ? '#9ee5c3'
-          : data.graveyard.status === 'Comatose'
-            ? '#ffd27d'
-            : '#ff8b7b';
+      const color = data.graveyard.status === 'Alive' ? '#c2d4c4' : '#e57a6e';
       return [
-        { angle: -0.4, color, size: 1.8 },
-        { angle: 1.9, color, size: 1.0 },
-        { angle: 4.1, color, size: 0.9 },
+        { angle: -0.4, color, size: 1.8, label: `${data.graveyard.status} · ${data.graveyard.daysSincePush}d` },
+        { angle: 1.9, color, size: 1.0, label: `Revival odds ${data.graveyard.revivalOdds}%` },
+        { angle: 4.1, color, size: 0.9, label: `${data.repo.open_issues_count} open issues` },
       ];
     }
     return [
-      { angle: -0.5, color: '#cfeaff', size: 1.3 },
-      { angle: 1.6, color: '#ffd27d', size: 1.3 },
-      { angle: 3.7, color: '#ff8b7b', size: 1.3 },
+      { angle: -0.5, color: '#ece8e1', size: 1.3, label: `Past: ${data.tarot[0]?.card}` },
+      { angle: 1.6, color: '#e6dfd5', size: 1.3, label: `Present: ${data.tarot[1]?.card}` },
+      { angle: 3.7, color: '#e57a6e', size: 1.3, label: `Future: ${data.tarot[2]?.card}` },
     ];
   }, [data, tab]);
+
+  const handleTab = (next: RepoTab) => {
+    setTab(next);
+    playTick(640, 0.03, 0.02);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', next);
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
 
   const handleLoad = (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,9 +137,42 @@ export function RepoForensicsView({
     }
   };
 
+  const copyFullDossier = async () => {
+    if (!data) return;
+    const md = [
+      `# Wildgate Dossier: ${data.repo.full_name}`,
+      `- **Readiness Grade:** ${data.readiness.grade} (${data.readiness.score}/100)`,
+      `- **Status:** ${data.graveyard.status} (${data.graveyard.daysSincePush}d since last push)`,
+      `- **Bus Factor:** ${data.busFactor.score} (${data.busFactor.riskLabel})`,
+      `- **Landmine Index:** ${data.blastRadius.landmineScore}/100`,
+      `- **GitHub:** ${data.repo.html_url}`,
+      ``,
+      `## Score Breakdown`,
+      ...data.readiness.formula.map((f) => `- **${f.factor}** (${f.weight}): ${f.score}/100 — ${f.note}`),
+      ``,
+      `## Top Hot Files`,
+      ...data.blastRadius.hotFiles.map((f) => `- \`${f.path}\` (${f.touches} touches, +${f.additions}/-${f.deletions})`),
+      ``,
+      `## Key Contributors`,
+      ...data.busFactor.contributors.slice(0, 6).map((c) => `- @${c.login}: ${c.commits} commits (${c.sharePct}%)`),
+      ``,
+      `## README Badge`,
+      `![Wildgate Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)`,
+    ].join('\n');
+    await navigator.clipboard.writeText(md);
+    notify('Full dossier Markdown copied.');
+  };
+
+  const copyReadmeBadge = async () => {
+    if (!data) return;
+    const snippet = `[![Wildgate Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)](${window.location.origin}/repo/${data.repo.full_name})`;
+    await navigator.clipboard.writeText(snippet);
+    notify('Live README.md badge snippet copied.');
+  };
+
   return (
     <main className="wg-page">
-      <div className="wg-panel">
+      <div className="wg-panel no-print">
         <div className="wg-inline-form">
           <form onSubmit={handleLoad} className="wg-inline-form" style={{ flex: 1 }}>
             <input
@@ -100,12 +187,18 @@ export function RepoForensicsView({
           </form>
           {data && (
             <>
-              <Link
-                href={`/war?a=${encodeURIComponent(data.repo.full_name)}&b=oven-sh/bun`}
-                className="wg-btn wg-btn--sm"
-              >
-                Orbit War
-              </Link>
+              <button type="button" className="wg-btn wg-btn--sm" onClick={toggleTone}>
+                Tone: {tone === 'executive' ? 'Executive' : 'Dry Wit'}
+              </button>
+              <button type="button" className="wg-btn wg-btn--sm" onClick={copyReadmeBadge}>
+                README Badge
+              </button>
+              <button type="button" className="wg-btn wg-btn--sm" onClick={copyFullDossier}>
+                Export Dossier
+              </button>
+              <button type="button" className="wg-btn wg-btn--sm" onClick={() => window.print()}>
+                Print PDF
+              </button>
               <button
                 type="button"
                 className="wg-btn wg-btn--sm"
@@ -113,35 +206,23 @@ export function RepoForensicsView({
                   downloadSvgCard({
                     filename: `wildgate-${data.repo.full_name.replace('/', '-')}-${tab}.svg`,
                     eyebrow: `${tab} · ${data.repo.full_name}`,
-                    title:
+                    title: `Grade ${data.readiness.grade} · ${data.readiness.score}/100`,
+                    stat:
                       tab === 'graveyard'
                         ? data.graveyard.status
                         : tab === 'bus'
                           ? `Bus Factor ${data.busFactor.score}`
                           : tab === 'blast'
-                            ? `Landmine ${data.blastRadius.landmineScore}/100`
-                            : 'Commit Tarot Spread',
-                    stat:
-                      tab === 'graveyard'
-                        ? `${data.graveyard.daysSincePush}d quiet`
-                        : tab === 'bus'
-                          ? data.busFactor.riskLabel
-                          : tab === 'blast'
-                            ? `${data.blastRadius.hotFiles.length} hotspots`
+                            ? `Landmine ${data.blastRadius.landmineScore}`
                             : `${data.commitCount} commits`,
                     subtitle: data.graveyard.causeOfDeath,
-                    quote:
-                      tab === 'graveyard'
-                        ? data.graveyard.lastWords
-                        : tab === 'bus'
-                          ? data.busFactor.roast
-                          : data.blastRadius.roast,
-                    accent: tab === 'graveyard' && data.graveyard.status !== 'Alive' ? '#ff8b7b' : '#cfeaff',
+                    quote: data.graveyard.lastWords,
+                    accent: data.readiness.score < 60 ? '#e57a6e' : '#ece8e1',
                   });
                   notify('SVG forensic card downloaded.');
                 }}
               >
-                Download SVG
+                SVG Card
               </button>
             </>
           )}
@@ -152,42 +233,63 @@ export function RepoForensicsView({
 
       {data && (
         <>
+          {drift && (
+            <div className="wg-roast" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
+              <span>{drift}</span>
+              <span className="wg-badge">Drift detected</span>
+            </div>
+          )}
+
           <section className="wg-page__hero">
             <div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <span className="wg-badge wg-badge--phosphor">Repo Forensics Hub</span>
+                <span className="wg-mono-tag">
+                  <span className={`wg-mono-tag__dot${data.readiness.score < 60 ? ' wg-mono-tag__dot--risk' : ''}`} />
+                  <span>Grade {data.readiness.grade} · {data.readiness.score}/100</span>
+                </span>
                 {data.repo.language && <span className="wg-badge">{data.repo.language}</span>}
-                <span
-                  className={`wg-badge wg-badge--${
-                    data.graveyard.status === 'Alive'
-                      ? 'mint'
-                      : data.graveyard.status === 'Comatose'
-                        ? 'amber'
-                        : 'coral'
-                  }`}
-                >
+                <span className={`wg-badge wg-badge--${data.graveyard.status === 'Alive' ? 'mint' : 'coral'}`}>
                   {data.graveyard.status}
                 </span>
+                {data.rateLimit && (
+                  <span className="wg-badge" style={{ fontFamily: 'var(--mono)' }}>
+                    API {data.rateLimit.remaining}/{data.rateLimit.limit}
+                  </span>
+                )}
               </div>
-              <h1 className="wg-page__title">{data.repo.full_name}</h1>
+
+              <h1 className="wg-page__title">
+                <a href={data.repo.html_url} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                  {data.repo.full_name} <span style={{ fontSize: '0.55em', color: 'var(--text-muted)' }}>↗</span>
+                </a>
+              </h1>
               <p className="wg-page__sub">
-                {data.repo.description ?? 'No description provided. Living dangerously.'}
+                {data.repo.description ?? 'No description provided.'}
               </p>
 
-              <div className="wg-tabs" style={{ marginTop: 18 }}>
-                {TABS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`wg-tab${tab === t.id ? ' wg-tab--active' : ''}`}
-                    onClick={() => setTab(t.id)}
-                  >
-                    <span style={{ fontFamily: 'var(--mono)', opacity: 0.6, marginRight: 6 }}>
-                      {t.num}
-                    </span>
-                    {t.label}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 18 }}>
+                <div className="wg-tabs no-print">
+                  {TABS.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`wg-tab${tab === t.id ? ' wg-tab--active' : ''}`}
+                      onClick={() => handleTab(t.id)}
+                    >
+                      <span style={{ fontFamily: 'var(--mono)', opacity: 0.6, marginRight: 6 }}>
+                        {t.num}
+                      </span>
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="wg-btn wg-btn--sm wg-btn--ghost no-print"
+                  onClick={() => setShowFormula((v) => !v)}
+                >
+                  ⓘ How grade is calculated
+                </button>
               </div>
             </div>
 
@@ -195,6 +297,7 @@ export function RepoForensicsView({
               <Moon
                 variant="full"
                 markers={markers}
+                progress={data.readiness.score / 100}
                 alert={
                   (tab === 'bus' && data.busFactor.score <= 1) ||
                   (tab === 'graveyard' && data.graveyard.status === 'Flatlined')
@@ -202,6 +305,21 @@ export function RepoForensicsView({
               />
             </div>
           </section>
+
+          {showFormula && (
+            <section className="wg-panel">
+              <h2 className="wg-panel__title">Transparent Readiness Grade Formula</h2>
+              <div className="wg-stats">
+                {data.readiness.formula.map((f) => (
+                  <div key={f.factor} className="wg-stat">
+                    <span className="wg-stat__label">{f.factor} ({f.weight})</span>
+                    <span className="wg-stat__value">{f.score}/100</span>
+                    <span className="wg-stat__hint">{f.note}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="wg-stats">
             <div className="wg-stat">
@@ -237,7 +355,11 @@ export function RepoForensicsView({
                     Landmine {data.blastRadius.landmineScore}/100
                   </span>
                 </div>
-                <div className="wg-roast wg-roast--coral">{data.blastRadius.roast}</div>
+                <div className="wg-roast wg-roast--coral">
+                  {tone === 'executive'
+                    ? `Highest-churn file (${data.blastRadius.hotFiles[0]?.path ?? 'none'}) appeared across ${data.blastRadius.hotFiles[0]?.touches ?? 0} sampled commits. Hover moon markers for quick inspection.`
+                    : data.blastRadius.roast}
+                </div>
                 <div className="wg-rows">
                   {data.blastRadius.hotFiles.length === 0 ? (
                     <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
@@ -245,17 +367,24 @@ export function RepoForensicsView({
                     </span>
                   ) : (
                     data.blastRadius.hotFiles.map((f) => (
-                      <div key={f.path} className="wg-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+                      <a
+                        key={f.path}
+                        href={`${data.repo.html_url}/blob/${data.repo.default_branch}/${f.path}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="wg-row"
+                        style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}
+                      >
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                           <span className="wg-row__mono" style={{ color: 'var(--phosphor)' }}>
-                            {f.path}
+                            {f.path} ↗
                           </span>
-                          <span className="wg-badge wg-badge--amber">{f.touches} touches</span>
+                          <span className="wg-badge">{f.touches} touches</span>
                         </div>
                         <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                           +{f.additions} / -{f.deletions} · “{f.lastMessage}”
                         </div>
-                      </div>
+                      </a>
                     ))
                   )}
                 </div>
@@ -289,65 +418,62 @@ export function RepoForensicsView({
           {tab === 'graveyard' && (
             <section className="wg-panel">
               <div className="wg-panel__head">
-                <h2 className="wg-panel__title">03 · Forensic Death Certificate</h2>
-                <span className="wg-badge wg-badge--amber">
-                  Revival odds: {data.graveyard.revivalOdds}%
-                </span>
+                <h2 className="wg-panel__title">03 · Repository Pulse &amp; Autopsy</h2>
+                <span className="wg-badge">Revival odds: {data.graveyard.revivalOdds}%</span>
               </div>
               <div className={`wg-roast${data.graveyard.status === 'Alive' ? ' wg-roast--mint' : ' wg-roast--coral'}`}>
-                {data.graveyard.roast}
+                {tone === 'executive'
+                  ? `Status: ${data.graveyard.status}. Last commit recorded ${data.graveyard.daysSincePush} day(s) ago. Classification: ${data.graveyard.causeOfDeath}.`
+                  : data.graveyard.roast}
               </div>
               <div className="wg-two-col">
                 <div className="wg-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
-                  <span className="wg-stat__label">Cause of Death</span>
+                  <span className="wg-stat__label">Classification</span>
                   <strong style={{ fontSize: '1.1rem' }}>{data.graveyard.causeOfDeath}</strong>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    Born {data.repo.created_at.slice(0, 10)} · Last heartbeat{' '}
-                    {data.repo.pushed_at.slice(0, 10)}
+                    Created {data.repo.created_at.slice(0, 10)} · Last push {data.repo.pushed_at.slice(0, 10)}
                   </span>
                 </div>
                 <div className="wg-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
-                  <span className="wg-stat__label">Final Words (by @{data.graveyard.lastAuthor})</span>
+                  <span className="wg-stat__label">
+                    Latest Commit (
+                    <a href={`https://github.com/${data.graveyard.lastAuthor}`} target="_blank" rel="noreferrer">
+                      @{data.graveyard.lastAuthor} ↗
+                    </a>
+                    )
+                  </span>
                   <span className="wg-row__mono" style={{ color: 'var(--phosphor)' }}>
                     “{data.graveyard.lastWords}”
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
-                className="wg-btn wg-btn--sm"
-                style={{ width: 'fit-content' }}
-                onClick={async () => {
-                  const md = `### Tombstone: ${data.repo.full_name}\n- **Status:** ${data.graveyard.status}\n- **Cause:** ${data.graveyard.causeOfDeath}\n- **Last words:** "${data.graveyard.lastWords}"\n- **Days silent:** ${data.graveyard.daysSincePush}`;
-                  await navigator.clipboard.writeText(md);
-                  notify('Death certificate markdown copied.');
-                }}
-              >
-                Copy Tombstone Markdown
-              </button>
             </section>
           )}
 
           {tab === 'bus' && (
             <section className="wg-panel">
               <div className="wg-panel__head">
-                <h2 className="wg-panel__title">05 · Bus Factor &amp; Hostage Risk</h2>
-                <span
-                  className={`wg-badge wg-badge--${
-                    data.busFactor.score <= 1 ? 'coral' : data.busFactor.score === 2 ? 'amber' : 'mint'
-                  }`}
-                >
+                <h2 className="wg-panel__title">05 · Bus Factor &amp; Ownership Distribution</h2>
+                <span className={`wg-badge wg-badge--${data.busFactor.score <= 1 ? 'coral' : 'mint'}`}>
                   Score: {data.busFactor.score} ({data.busFactor.riskLabel})
                 </span>
               </div>
               <div className={`wg-roast${data.busFactor.score <= 1 ? ' wg-roast--coral' : ''}`}>
-                {data.busFactor.roast}
+                {tone === 'executive'
+                  ? `Minimum ${data.busFactor.score} contributor(s) account for at least 50% of the ${data.commitCount} sampled commits (${data.busFactor.riskLabel} concentration).`
+                  : data.busFactor.roast}
               </div>
               <div className="wg-rows">
                 {data.busFactor.contributors.map((c) => (
-                  <div key={c.login} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <a
+                    key={c.login}
+                    href={`https://github.com/${c.login}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem' }}>
-                      <span>@{c.login}</span>
+                      <span>@{c.login} ↗</span>
                       <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
                         {c.commits} commits · {c.sharePct}%
                       </span>
@@ -358,21 +484,9 @@ export function RepoForensicsView({
                         style={{ width: `${c.sharePct}%` }}
                       />
                     </div>
-                  </div>
+                  </a>
                 ))}
               </div>
-              <button
-                type="button"
-                className="wg-btn wg-btn--sm"
-                style={{ width: 'fit-content' }}
-                onClick={async () => {
-                  const badge = `![Bus Factor](https://img.shields.io/badge/bus%20factor-${data.busFactor.score}-${data.busFactor.score <= 1 ? 'ff6b6b' : '86efac'})`;
-                  await navigator.clipboard.writeText(badge);
-                  notify('README warning badge copied.');
-                }}
-              >
-                Copy README Badge
-              </button>
             </section>
           )}
 
@@ -388,11 +502,6 @@ export function RepoForensicsView({
                   Reveal all cards
                 </button>
               </div>
-              <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-                Click each card to flip it. Every omen is anchored to a real commit message from{' '}
-                <code>{data.repo.full_name}</code>.
-              </p>
-
               <div className="wg-tarot-grid">
                 {data.tarot.map((card, idx) => {
                   const isFlipped = Boolean(flipped[idx]);
@@ -400,7 +509,10 @@ export function RepoForensicsView({
                     <div
                       key={card.position}
                       className={`wg-tarot-card${isFlipped ? ' wg-tarot-card--flipped' : ''}`}
-                      onClick={() => setFlipped((p) => ({ ...p, [idx]: !p[idx] }))}
+                      onClick={() => {
+                        playTick(560 + idx * 80, 0.05, 0.025);
+                        setFlipped((p) => ({ ...p, [idx]: !p[idx] }));
+                      }}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
@@ -412,7 +524,7 @@ export function RepoForensicsView({
                     >
                       <div className="wg-tarot-inner">
                         <div className="wg-tarot-face wg-tarot-back">
-                          <span className="wg-badge wg-badge--phosphor">{card.position}</span>
+                          <span className="wg-badge">{card.position}</span>
                           <div style={{ fontSize: '1.8rem', color: 'var(--phosphor)' }}>☽</div>
                           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                             Click to reveal omen
@@ -420,8 +532,8 @@ export function RepoForensicsView({
                         </div>
                         <div className="wg-tarot-face wg-tarot-front">
                           <div>
-                            <span className="wg-badge wg-badge--amber">{card.position}</span>
-                            <h3 style={{ margin: '12px 0 8px', fontSize: '1.25rem' }}>{card.card}</h3>
+                            <span className="wg-badge">{card.position}</span>
+                            <h3 style={{ margin: '12px 0 8px', fontSize: '1.3rem' }}>{card.card}</h3>
                             <p style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.55, color: 'var(--text-secondary)' }}>
                               {card.meaning}
                             </p>
