@@ -1,0 +1,507 @@
+// Cached, rate-limit-aware GitHub REST helpers for Wildgate.
+// Uses optional process.env.GITHUB_TOKEN for higher limits (5,000 req/hr vs 60 req/hr).
+
+type CacheEntry<T> = { expiresAt: number; data: T };
+const memCache = new Map<string, CacheEntry<unknown>>();
+const TTL_MS = 10 * 60 * 1000;
+
+export class GitHubError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function ghFetch<T>(path: string): Promise<T> {
+  const url = path.startsWith('http') ? path : `https://api.github.com${path}`;
+  const now = Date.now();
+  const cached = memCache.get(url);
+  if (cached && cached.expiresAt > now) {
+    return cached.data as T;
+  }
+
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'Wildgate-Observatory',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  const res = await fetch(url, { headers, next: { revalidate: 600 } });
+
+  if (res.status === 404) {
+    throw new GitHubError(404, 'GitHub returned 404. Either this target does not exist or it is hiding in a private repo.');
+  }
+  if (res.status === 403 || res.status === 429) {
+    const reset = res.headers.get('x-ratelimit-reset');
+    const mins = reset ? Math.max(1, Math.ceil((Number(reset) * 1000 - Date.now()) / 60000)) : 15;
+    throw new GitHubError(
+      429,
+      `GitHub rate-limited this server. Try again in ~${mins} min, or set GITHUB_TOKEN in .env.local for 5,000 req/hr.`,
+    );
+  }
+  if (!res.ok) {
+    throw new GitHubError(res.status, `GitHub API returned HTTP ${res.status}.`);
+  }
+
+  const data = (await res.json()) as T;
+  memCache.set(url, { expiresAt: now + TTL_MS, data });
+  return data;
+}
+
+export async function ghFetchText(url: string, accept: string): Promise<string> {
+  const headers: Record<string, string> = {
+    Accept: accept,
+    'User-Agent': 'Wildgate-Observatory',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+  const res = await fetch(url, { headers, cache: 'no-store' });
+  if (!res.ok) {
+    throw new GitHubError(res.status, `Failed to fetch PR diff (HTTP ${res.status}).`);
+  }
+  return res.text();
+}
+
+export type NightWatchReport = {
+  user: {
+    login: string;
+    name: string | null;
+    avatar_url: string;
+    bio: string | null;
+    public_repos: number;
+    followers: number;
+    created_at: string;
+  };
+  analyzedCommits: number;
+  hoursUtc: number[]; // length 24
+  daysUtc: number[]; // length 7 (0=Sun)
+  afterMidnightPct: number;
+  weekendPct: number;
+  peakHour: number;
+  peakDay: string;
+  archetype: string;
+  roast: string;
+  topLanguages: Array<{ name: string; count: number }>;
+  sampleMessages: string[];
+  reposScanned: number;
+  totalStars: number;
+};
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function classifyChronotype(midnightPct: number, weekendPct: number, peakHour: number) {
+  if (midnightPct >= 35) {
+    return {
+      archetype: 'Certified Vampire',
+      roast: `${midnightPct}% of recent commits happened between midnight and 5 AM UTC. Melatonin has formally left the chat.`,
+    };
+  }
+  if (weekendPct >= 42) {
+    return {
+      archetype: 'Weekend Arsonist',
+      roast: `${weekendPct}% of commits land on Saturday or Sunday. Either passion project or deeply concerning calendar hygiene.`,
+    };
+  }
+  if (peakHour >= 21 || peakHour <= 4) {
+    return {
+      archetype: '3AM Gremlin',
+      roast: `Peak commit chaos hits around ${String(peakHour).padStart(2, '0')}:00 UTC. The best bugs are always written past bedtime.`,
+    };
+  }
+  if (peakHour >= 9 && peakHour <= 17 && midnightPct < 10) {
+    return {
+      archetype: 'Suspiciously Well-Adjusted',
+      roast: `Mostly normal daylight hours (${midnightPct}% after midnight). Do you actually drink water?`,
+    };
+  }
+  return {
+    archetype: 'Twilight Pragmatist',
+    roast: `Balanced orbit between daytime sanity and late-evening “one quick tweak” commits.`,
+  };
+}
+
+export async function getNightWatch(username: string): Promise<NightWatchReport> {
+  const safeUser = encodeURIComponent(username.replace(/^@/, ''));
+  const [user, repos, events] = await Promise.all([
+    ghFetch<any>(`/users/${safeUser}`),
+    ghFetch<any[]>(`/users/${safeUser}/repos?sort=pushed&per_page=30`),
+    ghFetch<any[]>(`/users/${safeUser}/events/public?per_page=100`).catch(() => []),
+  ]);
+
+  const hoursUtc = new Array(24).fill(0);
+  const daysUtc = new Array(7).fill(0);
+  const sampleMessages: string[] = [];
+  let analyzedCommits = 0;
+
+  // Prefer PushEvent timestamps + commit messages
+  for (const ev of events) {
+    if (ev?.type !== 'PushEvent' || !ev?.created_at) continue;
+    const d = new Date(ev.created_at);
+    const commits = Array.isArray(ev.payload?.commits) ? ev.payload.commits : [];
+    const weight = Math.max(1, commits.length);
+    hoursUtc[d.getUTCHours()] += weight;
+    daysUtc[d.getUTCDay()] += weight;
+    analyzedCommits += weight;
+    for (const c of commits) {
+      if (c?.message && sampleMessages.length < 8) {
+        sampleMessages.push(String(c.message).split('\n')[0].slice(0, 90));
+      }
+    }
+  }
+
+  // Fallback to recent repo push timestamps if public events feed is sparse
+  if (analyzedCommits < 5 && Array.isArray(repos)) {
+    for (const r of repos) {
+      if (!r?.pushed_at) continue;
+      const d = new Date(r.pushed_at);
+      hoursUtc[d.getUTCHours()] += 1;
+      daysUtc[d.getUTCDay()] += 1;
+      analyzedCommits += 1;
+    }
+  }
+
+  const nightCount = hoursUtc[0] + hoursUtc[1] + hoursUtc[2] + hoursUtc[3] + hoursUtc[4];
+  const afterMidnightPct = analyzedCommits > 0 ? Math.round((nightCount / analyzedCommits) * 100) : 0;
+  const weekendCount = daysUtc[0] + daysUtc[6];
+  const weekendPct = analyzedCommits > 0 ? Math.round((weekendCount / analyzedCommits) * 100) : 0;
+
+  let peakHour = 0;
+  for (let i = 1; i < 24; i++) if (hoursUtc[i] > hoursUtc[peakHour]) peakHour = i;
+  let peakDayIdx = 0;
+  for (let i = 1; i < 7; i++) if (daysUtc[i] > daysUtc[peakDayIdx]) peakDayIdx = i;
+
+  const langMap = new Map<string, number>();
+  let totalStars = 0;
+  for (const r of repos) {
+    totalStars += Number(r?.stargazers_count) || 0;
+    if (r?.language) langMap.set(r.language, (langMap.get(r.language) ?? 0) + 1);
+  }
+  const topLanguages = [...langMap.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  const { archetype, roast } = classifyChronotype(afterMidnightPct, weekendPct, peakHour);
+
+  return {
+    user: {
+      login: user.login,
+      name: user.name ?? null,
+      avatar_url: user.avatar_url,
+      bio: user.bio ?? null,
+      public_repos: Number(user.public_repos) || 0,
+      followers: Number(user.followers) || 0,
+      created_at: user.created_at,
+    },
+    analyzedCommits,
+    hoursUtc,
+    daysUtc,
+    afterMidnightPct,
+    weekendPct,
+    peakHour,
+    peakDay: DAYS[peakDayIdx],
+    archetype,
+    roast,
+    topLanguages,
+    sampleMessages,
+    reposScanned: repos.length,
+    totalStars,
+  };
+}
+
+export type RepoForensicsReport = {
+  repo: {
+    full_name: string;
+    description: string | null;
+    language: string | null;
+    stargazers_count: number;
+    forks_count: number;
+    open_issues_count: number;
+    archived: boolean;
+    disabled: boolean;
+    created_at: string;
+    pushed_at: string;
+    html_url: string;
+    default_branch: string;
+  };
+  commitCount: number;
+  graveyard: {
+    status: 'Alive' | 'Comatose' | 'Flatlined' | 'Zombie';
+    causeOfDeath: string;
+    daysSincePush: number;
+    lastWords: string;
+    lastAuthor: string;
+    revivalOdds: number;
+    roast: string;
+  };
+  busFactor: {
+    score: number;
+    riskLabel: 'Critical' | 'Fragile' | 'Healthy';
+    roast: string;
+    contributors: Array<{ login: string; commits: number; sharePct: number; avatar_url: string | null }>;
+  };
+  blastRadius: {
+    landmineScore: number;
+    roast: string;
+    hotFiles: Array<{ path: string; touches: number; additions: number; deletions: number; lastMessage: string }>;
+    coChanges: Array<{ a: string; b: string; together: number }>;
+  };
+  tarot: Array<{
+    position: 'Past' | 'Present' | 'Next Friday 5:59 PM';
+    card: string;
+    meaning: string;
+    evidence: string;
+  }>;
+  hoursUtc: number[];
+};
+
+function buildTarot(commits: any[], repoName: string): RepoForensicsReport['tarot'] {
+  const msgs = commits
+    .map((c) => String(c?.commit?.message ?? '').split('\n')[0].trim())
+    .filter(Boolean);
+  const fixLike = msgs.filter((m) => /\b(fix|hotfix|patch|oops|typo|revert|wip|temp|hack|broken)\b/i.test(m));
+  const refactorLike = msgs.filter((m) => /\b(refactor|rewrite|clean|rename|move|migrate|drop)\b/i.test(m));
+  const lateCommits = commits.filter((c) => {
+    const dt = c?.commit?.author?.date;
+    if (!dt) return false;
+    const h = new Date(dt).getUTCHours();
+    return h >= 22 || h <= 4;
+  });
+  const fridayCommits = commits.filter((c) => {
+    const dt = c?.commit?.author?.date;
+    if (!dt) return false;
+    return new Date(dt).getUTCDay() === 5;
+  });
+
+  const pastMsg = msgs[msgs.length - 1] ?? `Initial silence in ${repoName}`;
+  const presentMsg = fixLike[0] ?? msgs[0] ?? 'Steady commits in the dark.';
+  const futureMsg = refactorLike[0] ?? msgs[Math.floor(msgs.length / 2)] ?? presentMsg;
+
+  return [
+    {
+      position: 'Past',
+      card: refactorLike.length >= 4 ? 'The Refactor of Hubris' : 'The First Spark',
+      meaning:
+        refactorLike.length >= 4
+          ? `${refactorLike.length} recent commits tried to reorganize reality. Confidence was high.`
+          : `Foundations laid quietly before anyone asked about backwards compatibility.`,
+      evidence: pastMsg.slice(0, 100),
+    },
+    {
+      position: 'Present',
+      card: fixLike.length >= 8 ? 'The Eternal Hotfix' : lateCommits.length >= 8 ? 'The 2AM Vigil' : 'The Steady Orbit',
+      meaning:
+        fixLike.length >= 8
+          ? `${fixLike.length} of the last ${msgs.length} commits mention fixing, patching, or reverting. Duct tape holds the sky.`
+          : lateCommits.length >= 8
+            ? `${lateCommits.length} recent commits landed between 22:00 and 04:00 UTC. Ambient bravery.`
+            : `Suspiciously composed commit rhythm. Someone is actually reading the diff.`,
+      evidence: presentMsg.slice(0, 100),
+    },
+    {
+      position: 'Next Friday 5:59 PM',
+      card: fridayCommits.length >= 6 ? 'The Force Push' : 'The Unresolved Merge',
+      meaning:
+        fridayCommits.length >= 6
+          ? `${fridayCommits.length} recent commits landed on Fridays. PagerDuty already drafted a welcome email.`
+          : `A harmless “tiny cleanup” PR awaits right before your weekend begins.`,
+      evidence: futureMsg.slice(0, 100),
+    },
+  ];
+}
+
+export async function getRepoForensics(owner: string, repoName: string): Promise<RepoForensicsReport> {
+  const o = encodeURIComponent(owner);
+  const r = encodeURIComponent(repoName);
+
+  const [repo, commits] = await Promise.all([
+    ghFetch<any>(`/repos/${o}/${r}`),
+    ghFetch<any[]>(`/repos/${o}/${r}/commits?per_page=80`).catch(() => []),
+  ]);
+
+  // Fetch detailed stats for up to 12 most recent commits to compute real Blast Radius hotspots
+  // without burning the unauthenticated rate limit.
+  const sampleCommits = commits.slice(0, 12);
+  const detailed = await Promise.all(
+    sampleCommits.map((c) =>
+      ghFetch<any>(`/repos/${o}/${r}/commits/${c.sha}`).catch(() => null),
+    ),
+  );
+
+  // Graveyard analysis
+  const daysSincePush = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(repo.pushed_at).getTime()) / 86400000),
+  );
+  const ageDays = Math.max(
+    1,
+    Math.floor((Date.now() - new Date(repo.created_at).getTime()) / 86400000),
+  );
+  const lastCommit = commits[0];
+  const lastWords = lastCommit
+    ? String(lastCommit.commit?.message ?? '').split('\n')[0].slice(0, 120)
+    : 'No commits recorded.';
+  const lastAuthor = lastCommit?.author?.login ?? lastCommit?.commit?.author?.name ?? 'unknown';
+
+  let status: RepoForensicsReport['graveyard']['status'] = 'Alive';
+  if (repo.archived) status = 'Flatlined';
+  else if (daysSincePush > 365 && repo.forks_count > 20) status = 'Zombie';
+  else if (daysSincePush > 365) status = 'Flatlined';
+  else if (daysSincePush > 90) status = 'Comatose';
+
+  let causeOfDeath = 'Still Breathing';
+  if (repo.archived) causeOfDeath = 'Officially Pronounced Dead (Archived)';
+  else if (status === 'Alive') causeOfDeath = 'Refuses to Die';
+  else if (ageDays < 45 && daysSincePush > 180) causeOfDeath = 'One-Weekend Mirage';
+  else if (/refactor|wip|rewrite/i.test(lastWords)) causeOfDeath = 'Abandoned Mid-Refactor';
+  else if (repo.open_issues_count > Math.max(15, repo.stargazers_count * 0.08)) causeOfDeath = 'Buried Under Open Issues';
+  else causeOfDeath = 'Slow Starvation';
+
+  const revivalOdds = repo.archived
+    ? 4
+    : Math.max(5, Math.min(98, Math.round(100 - Math.log10(daysSincePush + 1) * 32)));
+
+  const graveyardRoast =
+    status === 'Alive'
+      ? `Last pulse ${daysSincePush === 0 ? 'today' : `${daysSincePush}d ago`}. Heartbeat nominal—for now.`
+      : status === 'Zombie'
+        ? `No commits from upstream in ${daysSincePush} days, yet ${repo.forks_count.toLocaleString()} forks keep dragging it around the internet.`
+        : status === 'Comatose'
+          ? `Silent for ${daysSincePush} days. Either “feature complete” or everyone quietly moved to a rival.`
+          : `Flatlined after ${daysSincePush} days of silence. Cause of death: ${causeOfDeath}.`;
+
+  // Bus Factor from recent commits
+  const authorCounts = new Map<string, { login: string; commits: number; avatar_url: string | null }>();
+  const hoursUtc = new Array(24).fill(0);
+  for (const c of commits) {
+    const dt = c?.commit?.author?.date;
+    if (dt) hoursUtc[new Date(dt).getUTCHours()] += 1;
+    const login = c?.author?.login ?? c?.commit?.author?.name ?? 'anonymous';
+    const avatar_url = c?.author?.avatar_url ?? null;
+    const prev = authorCounts.get(login);
+    if (prev) prev.commits += 1;
+    else authorCounts.set(login, { login, commits: 1, avatar_url });
+  }
+  const contributorsRaw = [...authorCounts.values()].sort((a, b) => b.commits - a.commits);
+  const totalCommitCount = Math.max(1, commits.length);
+  let cumulative = 0;
+  let busScore = 0;
+  for (const ct of contributorsRaw) {
+    cumulative += ct.commits;
+    busScore += 1;
+    if (cumulative / totalCommitCount >= 0.5) break;
+  }
+  if (contributorsRaw.length === 0) busScore = 0;
+  const riskLabel: RepoForensicsReport['busFactor']['riskLabel'] =
+    busScore <= 1 ? 'Critical' : busScore === 2 ? 'Fragile' : 'Healthy';
+  const topAuthor = contributorsRaw[0]?.login ?? 'someone';
+  const topShare = contributorsRaw[0] ? Math.round((contributorsRaw[0].commits / totalCommitCount) * 100) : 0;
+  const busRoast =
+    busScore <= 1
+      ? `Bus Factor ${busScore}. @${topAuthor} drives ${topShare}% of recent commits—if their laptop takes a swim, this repo enters witness protection.`
+      : busScore === 2
+        ? `Bus Factor ${busScore}. Two humans carry half the sky. Never let them take the same flight.`
+        : `Bus Factor ${busScore}. Ownership is decently spread across ${contributorsRaw.length} recent contributors.`;
+
+  // Blast Radius file churn & co-change pairs
+  const fileMap = new Map<string, { path: string; touches: number; additions: number; deletions: number; lastMessage: string }>();
+  const pairMap = new Map<string, { a: string; b: string; together: number }>();
+
+  for (const dc of detailed) {
+    if (!dc || !Array.isArray(dc.files)) continue;
+    const msg = String(dc.commit?.message ?? '').split('\n')[0].slice(0, 80);
+    const paths: string[] = [];
+    for (const f of dc.files.slice(0, 25)) {
+      const p = String(f.filename ?? '');
+      if (!p) continue;
+      paths.push(p);
+      const prev = fileMap.get(p);
+      if (prev) {
+        prev.touches += 1;
+        prev.additions += Number(f.additions) || 0;
+        prev.deletions += Number(f.deletions) || 0;
+      } else {
+        fileMap.set(p, {
+          path: p,
+          touches: 1,
+          additions: Number(f.additions) || 0,
+          deletions: Number(f.deletions) || 0,
+          lastMessage: msg,
+        });
+      }
+    }
+    const unique = [...new Set(paths)].slice(0, 12);
+    for (let i = 0; i < unique.length; i++) {
+      for (let j = i + 1; j < unique.length; j++) {
+        const [a, b] = unique[i] < unique[j] ? [unique[i], unique[j]] : [unique[j], unique[i]];
+        const key = `${a}|||${b}`;
+        const prev = pairMap.get(key);
+        if (prev) prev.together += 1;
+        else pairMap.set(key, { a, b, together: 1 });
+      }
+    }
+  }
+
+  const hotFiles = [...fileMap.values()]
+    .sort((a, b) => b.touches - a.touches || b.additions + b.deletions - (a.additions + a.deletions))
+    .slice(0, 10);
+  const coChanges = [...pairMap.values()]
+    .filter((p) => p.together >= 2)
+    .sort((a, b) => b.together - a.together)
+    .slice(0, 8);
+  const topTouches = hotFiles[0]?.touches ?? 0;
+  const landmineScore = Math.min(100, Math.round(topTouches * 12 + coChanges.length * 8));
+  const blastRoast = hotFiles[0]
+    ? `\`${hotFiles[0].path}\` showed up in ${hotFiles[0].touches} of the last ${detailed.filter(Boolean).length} sampled commits. Approach with tongs.`
+    : 'Not enough file-level diff history available to map blast radius.';
+
+  return {
+    repo: {
+      full_name: repo.full_name,
+      description: repo.description ?? null,
+      language: repo.language ?? null,
+      stargazers_count: Number(repo.stargazers_count) || 0,
+      forks_count: Number(repo.forks_count) || 0,
+      open_issues_count: Number(repo.open_issues_count) || 0,
+      archived: Boolean(repo.archived),
+      disabled: Boolean(repo.disabled),
+      created_at: repo.created_at,
+      pushed_at: repo.pushed_at,
+      html_url: repo.html_url,
+      default_branch: repo.default_branch ?? 'main',
+    },
+    commitCount: commits.length,
+    graveyard: {
+      status,
+      causeOfDeath,
+      daysSincePush,
+      lastWords,
+      lastAuthor,
+      revivalOdds,
+      roast: graveyardRoast,
+    },
+    busFactor: {
+      score: busScore,
+      riskLabel,
+      roast: busRoast,
+      contributors: contributorsRaw.slice(0, 10).map((c) => ({
+        ...c,
+        sharePct: Math.round((c.commits / totalCommitCount) * 100),
+      })),
+    },
+    blastRadius: {
+      landmineScore,
+      roast: blastRoast,
+      hotFiles,
+      coChanges,
+    },
+    tarot: buildTarot(commits, repo.full_name),
+    hoursUtc,
+  };
+}
