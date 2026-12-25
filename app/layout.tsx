@@ -1,21 +1,23 @@
 import './globals.css';
-import { Inter, Space_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { DM_Sans, Instrument_Serif, IBM_Plex_Mono } from 'next/font/google';
 import { SiteHeader } from '@/components/SiteHeader';
 
-const inter = Inter({
+const dmSans = DM_Sans({
   subsets: ['latin'],
   variable: '--font-inter',
-  display: 'swap',
-});
-
-const display = Space_Grotesk({
-  subsets: ['latin'],
-  variable: '--font-display',
   weight: ['400', '500', '600', '700'],
   display: 'swap',
 });
 
-const mono = JetBrains_Mono({
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  variable: '--font-display',
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+});
+
+const plexMono = IBM_Plex_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   weight: ['400', '500', '600'],
@@ -37,7 +39,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       data-theme="eclipse"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${inter.variable} ${display.variable} ${mono.variable}`}
+      className={`${dmSans.variable} ${instrumentSerif.variable} ${plexMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />

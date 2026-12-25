@@ -25,37 +25,37 @@
   --moon-shadow: drop-shadow(0 0 5.5px rgba(106, 178, 255, 0.62)) drop-shadow(0 0 11px rgba(68, 132, 220, 0.4));
   --nav-scrolled-bg: rgba(5, 7, 12, 0.84);
   --mist-fade: linear-gradient(180deg, transparent 0%, rgba(5, 7, 12, 0.65) 55%, #05070c 100%);
-  --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-display), "Space Grotesk", Inter, ui-sans-serif, sans-serif;
-  --mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-inter), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-display), "Instrument Serif", Georgia, serif;
+  --mono: var(--font-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 [data-theme="eclipse"] {
-  --bg: #060505;
-  --surface: #0f0c0a;
-  --surface-2: #18120e;
-  --surface-hover: #211913;
-  --border: rgba(246, 212, 166, 0.09);
-  --border-subtle: rgba(246, 212, 166, 0.055);
-  --border-strong: rgba(246, 212, 166, 0.25);
-  --text: #faf4ec;
-  --text-secondary: #d8c6b3;
-  --text-muted: #988674;
-  --text-quiet: #695a4c;
-  --phosphor: #f6d4a6;
-  --phosphor-soft: rgba(246, 212, 166, 0.11);
-  --amber: #f6d4a6;
-  --amber-soft: rgba(246, 212, 166, 0.11);
-  --coral: #ee7a64;
-  --coral-soft: rgba(238, 122, 100, 0.12);
-  --mint: #c9d9be;
-  --mint-soft: rgba(201, 217, 190, 0.1);
-  --glow-rgb: 238, 162, 88;
-  --horizon-line: linear-gradient(90deg, transparent, rgba(246, 212, 166, 0.28), transparent);
-  --hero-gradient: linear-gradient(135deg, #fff8ee 12%, #f6d4a6 58%, #d48948 100%);
-  --moon-shadow: drop-shadow(0 0 8px rgba(246, 178, 96, 0.62)) drop-shadow(0 0 22px rgba(204, 104, 42, 0.42));
-  --nav-scrolled-bg: rgba(6, 5, 5, 0.86);
-  --mist-fade: linear-gradient(180deg, transparent 0%, rgba(6, 5, 5, 0.68) 56%, #060505 100%);
+  --bg: #070708;
+  --surface: #0e0e10;
+  --surface-2: #151518;
+  --surface-hover: #1c1c20;
+  --border: rgba(242, 238, 232, 0.085);
+  --border-subtle: rgba(242, 238, 232, 0.05);
+  --border-strong: rgba(242, 238, 232, 0.22);
+  --text: #f4f2ee;
+  --text-secondary: #cbc7bf;
+  --text-muted: #8f8b84;
+  --text-quiet: #615e58;
+  --phosphor: #ece8e1;
+  --phosphor-soft: rgba(236, 232, 225, 0.09);
+  --amber: #e6dfd5;
+  --amber-soft: rgba(230, 223, 213, 0.09);
+  --coral: #e57a6e;
+  --coral-soft: rgba(229, 122, 110, 0.11);
+  --mint: #c2d4c4;
+  --mint-soft: rgba(194, 212, 196, 0.09);
+  --glow-rgb: 238, 232, 224;
+  --horizon-line: linear-gradient(90deg, transparent, rgba(242, 238, 232, 0.18), transparent);
+  --hero-gradient: linear-gradient(135deg, #ffffff 18%, #e8e4dc 68%, #c7c1b8 100%);
+  --moon-shadow: drop-shadow(0 0 3.5px rgba(246, 243, 238, 0.34)) drop-shadow(0 0 12px rgba(220, 214, 206, 0.18));
+  --nav-scrolled-bg: rgba(7, 7, 8, 0.86);
+  --mist-fade: linear-gradient(180deg, transparent 0%, rgba(7, 7, 8, 0.72) 56%, #070708 100%);
 }
 
 [data-theme="paper"] {
@@ -134,7 +134,7 @@ select {
 .wg-nav {
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: 80;
   height: 58px;
   display: flex;
   align-items: center;
@@ -1653,9 +1653,9 @@ select {
 }
 
 .wg-nav--scrolled {
-  background: rgba(8, 9, 12, 0.84);
+  background: var(--nav-scrolled-bg);
   backdrop-filter: blur(18px);
-  border-bottom-color: rgba(207, 234, 255, 0.12);
+  border-bottom-color: var(--border);
 }
 
 .wl-hero--landing {
@@ -2072,7 +2072,7 @@ body {
 [data-theme="eclipse"] .lp-cta-banner,
 [data-theme="eclipse"] .auth-visual,
 [data-theme="eclipse"] .wl-narrator {
-  background: radial-gradient(circle at 84% 38%, rgba(238, 162, 88, 0.14), transparent 52%),
+  background: radial-gradient(circle at 84% 38%, rgba(238, 232, 224, 0.055), transparent 52%),
     var(--surface);
 }
 
@@ -2138,41 +2138,77 @@ body {
   text-shadow: none;
 }
 
-/* Warm Gargantua accretion glow emerging around the black-hole / moon horizon */
+/* Subtle realistic pale-ivory starlight corona around the matte obsidian core */
 .lp-moon-wash {
   background:
     radial-gradient(
-      ellipse 44% 38% at 50% 34%,
-      rgba(var(--glow-rgb), 0.28),
-      rgba(var(--glow-rgb), 0.09) 46%,
+      ellipse 42% 36% at 50% 34%,
+      rgba(var(--glow-rgb), 0.11),
+      rgba(var(--glow-rgb), 0.035) 48%,
       transparent 74%
     ),
     radial-gradient(
-      ellipse 78% 18% at 50% 46%,
-      rgba(var(--glow-rgb), 0.22),
+      ellipse 68% 14% at 50% 45%,
+      rgba(var(--glow-rgb), 0.07),
       transparent 72%
     );
 }
 
 [data-theme="paper"] .lp-moon-wash {
-  opacity: 0.06;
+  opacity: 0.04;
 }
 
-/* Luminous warm primary button styling on Horizon (eclipse) */
+/* Understated bone-white primary button on Horizon */
 [data-theme="eclipse"] .wg-btn--primary {
-  background: linear-gradient(180deg, rgba(246, 212, 166, 0.24), rgba(208, 128, 62, 0.14));
-  border-color: rgba(246, 212, 166, 0.45);
-  color: #fff6e8;
+  background: rgba(244, 241, 236, 0.94);
+  border-color: rgba(244, 241, 236, 0.94);
+  color: #09090b;
 }
 
 [data-theme="eclipse"] .wg-btn--primary:hover {
-  background: linear-gradient(180deg, rgba(246, 212, 166, 0.34), rgba(208, 128, 62, 0.22));
-  border-color: rgba(246, 212, 166, 0.68);
+  background: #ffffff;
+  border-color: #ffffff;
 }
 
 [data-theme="eclipse"] .wg-nav__dot {
-  background: radial-gradient(circle at 35% 35%, #fff6e8, #e8a45c 68%, #26160b);
-  box-shadow: 0 0 12px rgba(244, 178, 98, 0.78);
+  background: radial-gradient(circle at 35% 35%, #ffffff, #cbc6be 68%, #1e1e20);
+  box-shadow: 0 0 8px rgba(244, 241, 236, 0.38);
+}
+
+/* Instrument Serif editorial display styling */
+.wl-hero__title.lp-hero-title {
+  font-family: var(--font-heading);
+  font-size: clamp(2.9rem, 6.2vw, 4.7rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+  text-shadow: none;
+}
+
+.lp-h2 {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-size: clamp(2.15rem, 4vw, 3.2rem);
+  line-height: 1.04;
+}
+
+.lp-gradient-word {
+  font-style: italic;
+  padding-right: 0.08em;
+}
+
+.wg-nav__brand .wg-display {
+  font-family: var(--font-heading);
+  font-size: 1.24rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.lp-index__name {
+  font-family: var(--font-heading);
+  font-size: 1.26rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 [data-theme="paper"] .wg-nav__dot {

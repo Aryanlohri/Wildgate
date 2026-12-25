@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 export type MoonTheme = 'eclipse' | 'paper' | 'mare';
 
 const OPTIONS: Array<{ id: MoonTheme; label: string; dot: string }> = [
-  { id: 'eclipse', label: 'Horizon', dot: '#f3d2a2' },
+  { id: 'eclipse', label: 'Horizon', dot: '#ece8e1' },
   { id: 'paper', label: 'Paper', dot: '#14161a' },
   { id: 'mare', label: 'Mare', dot: '#cfeaff' },
 ];
