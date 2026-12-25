@@ -90,19 +90,6 @@ const PILLARS = [
   },
 ];
 
-// Orbital positions for the 11-node constellation diagram (percent of square stage)
-const CONSTELLATION_POS = MODULES.map((m, idx) => {
-  const total = MODULES.length;
-  const angle = (idx / total) * Math.PI * 2 - Math.PI * 0.5;
-  const rx = idx % 2 === 0 ? 41 : 34;
-  const ry = idx % 2 === 0 ? 39 : 30;
-  return {
-    module: m,
-    x: 50 + Math.cos(angle) * rx,
-    y: 50 + Math.sin(angle) * ry,
-  };
-});
-
 function setSpotlight(e: React.MouseEvent<HTMLElement>) {
   const rect = e.currentTarget.getBoundingClientRect();
   e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
@@ -111,7 +98,6 @@ function setSpotlight(e: React.MouseEvent<HTMLElement>) {
 
 export function LandingView({ signedIn }: { signedIn: boolean }) {
   const [activeId, setActiveId] = useState('github');
-  const [hoverNode, setHoverNode] = useState<string | null>(null);
   const [whisper, setWhisper] = useState<string | null>(null);
   const [surge, setSurge] = useState(false);
   const [utcClock, setUtcClock] = useState<string>('');
@@ -121,8 +107,6 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
   const ctaRef = useRef<HTMLAnchorElement>(null);
 
   const active = PILLARS.find((p) => p.id === activeId) ?? PILLARS[0];
-  const focusedModule =
-    CONSTELLATION_POS.find((n) => n.module.id === hoverNode)?.module ?? MODULES[0];
 
   // Live UTC clock (client-only to avoid SSR hydration mismatch)
   useEffect(() => {
@@ -314,82 +298,31 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        {/* Interactive Orbital Constellation Map of all 11 modules */}
+        {/* Clean editorial hairline index of all 11 modules */}
         <section className="lp-section lp-hairline-top lp-reveal">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
             <div>
-              <span className="lp-kicker">Constellation</span>
-              <h2 className="lp-h2" style={{ marginBottom: 6 }}>Eleven modules in one orbit.</h2>
+              <span className="lp-kicker">Module Index</span>
+              <h2 className="lp-h2" style={{ marginBottom: 6 }}>Eleven instruments, zero clutter.</h2>
               <p className="lp-lead">
-                Hover any node to illuminate its orbital arc and jump directly into the instrument.
+                Select any lens below to launch it directly—or press <code>⌘K</code> anywhere to jump.
               </p>
             </div>
-            <Link href={focusedModule.href} className="wg-btn wg-btn--sm wg-btn--primary">
-              Open {focusedModule.name} &rarr;
+            <Link href="/dashboard" className="wg-btn wg-btn--sm">
+              Open full dashboard &rarr;
             </Link>
           </div>
 
-          <div className="lp-constellation">
-            <div className="lp-constellation__stage">
-              <svg className="lp-constellation__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(207,234,255,0.08)" strokeWidth="0.25" strokeDasharray="1.2 1.6" />
-                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(207,234,255,0.12)" strokeWidth="0.25" />
-                {CONSTELLATION_POS.map((n) => {
-                  const isFocused = focusedModule.id === n.module.id;
-                  return (
-                    <line
-                      key={n.module.id}
-                      x1="50"
-                      y1="50"
-                      x2={n.x}
-                      y2={n.y}
-                      stroke={isFocused ? 'rgba(207,234,255,0.55)' : 'rgba(207,234,255,0.07)'}
-                      strokeWidth={isFocused ? '0.45' : '0.2'}
-                      style={{ transition: 'stroke 240ms ease, stroke-width 240ms ease' }}
-                    />
-                  );
-                })}
-              </svg>
-
-              <div className="lp-constellation__moon">
-                <Moon variant="full" interactive={false} />
-              </div>
-
-              {CONSTELLATION_POS.map((n) => {
-                const isFocused = focusedModule.id === n.module.id;
-                return (
-                  <Link
-                    key={n.module.id}
-                    href={n.module.href}
-                    className={`lp-node${isFocused ? ' lp-node--active' : ''}`}
-                    style={{ left: `${n.x}%`, top: `${n.y}%` }}
-                    onMouseEnter={() => setHoverNode(n.module.id)}
-                    onFocus={() => setHoverNode(n.module.id)}
-                  >
-                    <span className="lp-node__dot" />
-                    <span className="lp-node__num">{n.module.number}</span>
-                    <span className="lp-node__name">{n.module.name}</span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="lp-constellation__caption wg-glass">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span className={`wg-badge wg-badge--${focusedModule.accent}`}>
-                  {focusedModule.number} · {focusedModule.wing}
-                </span>
-                <strong style={{ fontSize: '1.15rem', letterSpacing: '-0.02em' }}>
-                  {focusedModule.name}
-                </strong>
-              </div>
-              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-                {focusedModule.tagline}
-              </p>
-              <Link href={focusedModule.href} className="wg-btn wg-btn--sm" style={{ width: 'fit-content' }}>
-                Launch {focusedModule.sampleLabel} &rarr;
+          <div className="lp-index" role="list">
+            {MODULES.map((m) => (
+              <Link key={m.id} href={m.href} className="lp-index__row" role="listitem">
+                <span className="lp-index__num">{m.number}</span>
+                <span className="lp-index__name">{m.name}</span>
+                <span className="lp-index__desc">{m.tagline}</span>
+                <span className="lp-index__wing">{m.wing}</span>
+                <span className="lp-index__arrow" aria-hidden="true">&rarr;</span>
               </Link>
-            </div>
+            ))}
           </div>
         </section>
 
