@@ -168,25 +168,25 @@ const THEME_PALETTES: Record<
   }
 > = {
   eclipse: {
-    // Subtle, realistic pale ivory/bone starlight corona around a deep matte obsidian core
+    // Whisper-warm champagne/bone starlight corona around a deep matte obsidian core
     dots: [
-      'rgba(104, 100, 95, 0.2)',
-      'rgba(132, 126, 118, 0.34)',
-      'rgba(160, 154, 144, 0.48)',
-      'rgba(186, 180, 170, 0.62)',
-      'rgba(210, 204, 194, 0.75)',
-      'rgba(228, 224, 216, 0.87)',
-      'rgba(242, 240, 235, 0.94)',
-      'rgba(252, 251, 248, 0.99)',
+      'rgba(116, 102, 86, 0.21)',
+      'rgba(146, 128, 108, 0.35)',
+      'rgba(176, 156, 132, 0.49)',
+      'rgba(202, 182, 156, 0.63)',
+      'rgba(222, 204, 180, 0.76)',
+      'rgba(238, 224, 204, 0.88)',
+      'rgba(248, 238, 224, 0.94)',
+      'rgba(255, 250, 242, 0.99)',
     ],
-    disc: '#070708',
-    rimInner: 'rgba(240, 236, 228, ',
-    rimMid: 'rgba(180, 174, 165, ',
-    rimEdge: 'rgba(244, 241, 236, ',
-    arcStart: 'rgba(250, 248, 244, ',
-    arcMid: 'rgba(220, 214, 206, ',
-    orbitStroke: '238, 234, 228',
-    satCore: '#faf8f4',
+    disc: '#070606',
+    rimInner: 'rgba(238, 206, 168, ',
+    rimMid: 'rgba(182, 146, 108, ',
+    rimEdge: 'rgba(246, 226, 198, ',
+    arcStart: 'rgba(252, 240, 222, ',
+    arcMid: 'rgba(228, 198, 162, ',
+    orbitStroke: '242, 224, 198',
+    satCore: '#fdf6ec',
   },
   paper: {
     // Fine graphite / ballpoint ink stipple on warm cotton rag gallery paper
