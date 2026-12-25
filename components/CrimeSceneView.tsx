@@ -148,6 +148,17 @@ export function CrimeSceneView() {
               <button
                 type="button"
                 className="wg-btn wg-btn--sm"
+                onClick={async () => {
+                  const yml = `name: Wildgate PR Crime Scene\non:\n  pull_request:\njobs:\n  diff-scan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - name: Check added lines for high-risk patterns\n        run: |\n          DIFF=$(git diff origin/\${{ github.base_ref }}...HEAD)\n          echo "$DIFF" | grep -E "^\\+.*(eval\\(|dangerouslySetInnerHTML|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{12,})" && echo "High-risk pattern detected!" && exit 1 || echo "Clean"\n`;
+                  await navigator.clipboard.writeText(yml);
+                  notify('GitHub Action workflow (.github/workflows/wildgate.yml) copied.');
+                }}
+              >
+                Copy GitHub Action
+              </button>
+              <button
+                type="button"
+                className="wg-btn wg-btn--sm"
                 onClick={() => {
                   const blob = new Blob([report.sarif], { type: 'application/json' });
                   const url = URL.createObjectURL(blob);

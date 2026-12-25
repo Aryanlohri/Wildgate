@@ -70,7 +70,12 @@ export function DarkMatterView() {
   const [runSamples, setRunSamples] = useState<number[]>([]);
   const [result, setResult] = useState<ProbeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [fixTarget, setFixTarget] = useState<FixTarget>('nextjs');
+  const initialFix = (sp.get('fix') as FixTarget | null);
+  const [fixTarget, setFixTarget] = useState<FixTarget>(
+    initialFix === 'vercel' || initialFix === 'nginx' || initialFix === 'cloudflare'
+      ? initialFix
+      : 'nextjs',
+  );
   const [toast, setToast] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -261,7 +266,16 @@ export function DarkMatterView() {
                     key={t}
                     type="button"
                     className={`wg-tab${fixTarget === t ? ' wg-tab--active' : ''}`}
-                    onClick={() => setFixTarget(t)}
+                    onClick={() => {
+                      setFixTarget(t);
+                      try {
+                        const u = new URL(window.location.href);
+                        u.searchParams.set('fix', t);
+                        window.history.replaceState({}, '', u.toString());
+                      } catch {
+                        // Ignore
+                      }
+                    }}
                   >
                     {t === 'nextjs' ? 'Next.js' : t === 'vercel' ? 'Vercel' : t === 'nginx' ? 'Nginx' : 'Cloudflare'}
                   </button>

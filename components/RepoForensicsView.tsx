@@ -8,6 +8,7 @@ import { downloadSvgCard } from '@/lib/cardExport';
 import { recordHistory } from '@/lib/history';
 import { playTick } from '@/lib/sound';
 import { useTone } from './ToneContext';
+import { ActivityStrip } from './ActivityStrip';
 import { Moon, type MoonMarker } from './Moon';
 
 type RepoTab = 'blast' | 'graveyard' | 'bus' | 'tarot';
@@ -345,6 +346,49 @@ export function RepoForensicsView({
               <span className="wg-stat__hint">{data.commitCount} recent commits read</span>
             </div>
           </section>
+
+          <section className="wg-panel">
+            <div className="wg-panel__head">
+              <h2 className="wg-panel__title">Repository Hygiene &amp; Manifest</h2>
+              <span className="wg-badge">
+                {[data.hygiene.hasReadme, data.hygiene.hasLicense, data.hygiene.hasCi].filter(Boolean).length}/3 essentials
+              </span>
+            </div>
+            <div className="wg-stats">
+              <div className="wg-stat">
+                <span className="wg-stat__label">README</span>
+                <span className="wg-stat__value" style={{ fontSize: '1.05rem' }}>
+                  {data.hygiene.hasReadme ? 'Present' : 'Missing'}
+                </span>
+              </div>
+              <div className="wg-stat">
+                <span className="wg-stat__label">License</span>
+                <span className="wg-stat__value" style={{ fontSize: '1.05rem' }}>
+                  {data.hygiene.licenseName ?? 'None'}
+                </span>
+              </div>
+              <div className="wg-stat">
+                <span className="wg-stat__label">GitHub Actions CI</span>
+                <span className="wg-stat__value" style={{ fontSize: '1.05rem' }}>
+                  {data.hygiene.hasCi ? 'Configured' : 'Not found'}
+                </span>
+              </div>
+              <div className="wg-stat">
+                <span className="wg-stat__label">package.json Deps</span>
+                <span className="wg-stat__value" style={{ fontSize: '1.05rem' }}>
+                  {data.hygiene.depCount !== null
+                    ? `${data.hygiene.depCount} runtime / ${data.hygiene.devDepCount ?? 0} dev`
+                    : 'N/A'}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <ActivityStrip
+            label="Commit Cadence Strip (UTC)"
+            hoursUtc={data.hoursUtc}
+            daysUtc={data.daysUtc}
+          />
 
           {tab === 'blast' && (
             <div className="wg-two-col">

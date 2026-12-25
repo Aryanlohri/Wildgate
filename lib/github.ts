@@ -280,7 +280,16 @@ export type RepoForensicsReport = {
     meaning: string;
     evidence: string;
   }>;
+  hygiene: {
+    hasReadme: boolean;
+    hasLicense: boolean;
+    licenseName: string | null;
+    hasCi: boolean;
+    depCount: number | null;
+    devDepCount: number | null;
+  };
   hoursUtc: number[];
+  daysUtc: number[];
 };
 
 function buildTarot(commits: any[], repoName: string): RepoForensicsReport['tarot'] {
@@ -398,12 +407,41 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
           ? `Silent for ${daysSincePush} days. Either “feature complete” or everyone quietly moved to a rival.`
           : `Flatlined after ${daysSincePush} days of silence. Cause of death: ${causeOfDeath}.`;
 
+  // Lightweight hygiene & manifest inspection (non-fatal if absent)
+  const [rootContents, workflowsContents, pkgInfo] = await Promise.all([
+    ghFetch<any[]>(`/repos/${o}/${r}/contents`).catch(() => []),
+    ghFetch<any[]>(`/repos/${o}/${r}/contents/.github/workflows`).catch(() => []),
+    ghFetch<any>(`/repos/${o}/${r}/contents/package.json`).catch(() => null),
+  ]);
+  const hasReadme =
+    Array.isArray(rootContents) &&
+    rootContents.some((item) => /^readme/i.test(String(item?.name ?? '')));
+  const licenseName = repo.license?.spdx_id && repo.license.spdx_id !== 'NOASSERTION' ? String(repo.license.spdx_id) : repo.license?.name ?? null;
+  const hasLicense = Boolean(licenseName);
+  const hasCi = Array.isArray(workflowsContents) && workflowsContents.length > 0;
+  let depCount: number | null = null;
+  let devDepCount: number | null = null;
+  if (pkgInfo && typeof pkgInfo.content === 'string') {
+    try {
+      const parsedPkg = JSON.parse(Buffer.from(pkgInfo.content, 'base64').toString('utf8'));
+      depCount = parsedPkg.dependencies ? Object.keys(parsedPkg.dependencies).length : 0;
+      devDepCount = parsedPkg.devDependencies ? Object.keys(parsedPkg.devDependencies).length : 0;
+    } catch {
+      // Ignore malformed package.json
+    }
+  }
+
   // Bus Factor from recent commits
   const authorCounts = new Map<string, { login: string; commits: number; avatar_url: string | null }>();
   const hoursUtc = new Array(24).fill(0);
+  const daysUtc = new Array(7).fill(0);
   for (const c of commits) {
     const dt = c?.commit?.author?.date;
-    if (dt) hoursUtc[new Date(dt).getUTCHours()] += 1;
+    if (dt) {
+      const d = new Date(dt);
+      hoursUtc[d.getUTCHours()] += 1;
+      daysUtc[d.getUTCDay()] += 1;
+    }
     const login = c?.author?.login ?? c?.commit?.author?.name ?? 'anonymous';
     const avatar_url = c?.author?.avatar_url ?? null;
     const prev = authorCounts.get(login);
@@ -549,6 +587,15 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
       coChanges,
     },
     tarot: buildTarot(commits, repo.full_name),
+    hygiene: {
+      hasReadme,
+      hasLicense,
+      licenseName,
+      hasCi,
+      depCount,
+      devDepCount,
+    },
     hoursUtc,
+    daysUtc,
   };
 }

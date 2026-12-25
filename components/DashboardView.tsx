@@ -38,6 +38,25 @@ export function DashboardView({
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [watchInput, setWatchInput] = useState('');
+  const [digestToast, setDigestToast] = useState<string | null>(null);
+
+  const copyWeeklyDigest = async () => {
+    const items = history.length > 0 ? history.slice(0, 6) : repos.slice(0, 6).map((r) => ({
+      label: r.full_name,
+      metric: `★ ${r.stargazers_count.toLocaleString('en-US')}`,
+      href: `/repo/${r.full_name}`,
+    }));
+    const lines = [
+      `*Wildgate — Weekly Repo Pulse Digest*`,
+      ``,
+      ...items.map((it) => `• *${it.label}* — ${it.metric ?? 'Checked'} (${window.location.origin}${it.href})`),
+      ``,
+      watchlist.length ? `Pinned watchlist: ${watchlist.join(', ')}` : '',
+    ].filter(Boolean);
+    await navigator.clipboard.writeText(lines.join('\n'));
+    setDigestToast('Monday Slack/Discord digest copied.');
+    setTimeout(() => setDigestToast(null), 2400);
+  };
 
   useEffect(() => {
     try {
@@ -118,6 +137,9 @@ export function DashboardView({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <button type="button" className="wg-btn wg-btn--sm" onClick={copyWeeklyDigest}>
+            Copy Slack Digest
+          </button>
           {rateLimit && (
             <span className="wg-badge wg-badge--phosphor" style={{ fontFamily: 'var(--mono)' }}>
               GitHub API {rateLimit.remaining}/{rateLimit.limit}
@@ -336,6 +358,7 @@ export function DashboardView({
           </section>
         );
       })}
+      {digestToast && <div className="wg-toast">{digestToast}</div>}
     </main>
   );
 }

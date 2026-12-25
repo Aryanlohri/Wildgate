@@ -7,6 +7,7 @@ import type { NightWatchReport } from '@/lib/github';
 import { downloadSvgCard } from '@/lib/cardExport';
 import { recordHistory } from '@/lib/history';
 import { useTone } from './ToneContext';
+import { ActivityStrip } from './ActivityStrip';
 import { Moon, type MoonMarker } from './Moon';
 
 export function NightWatchView({
@@ -46,20 +47,20 @@ export function NightWatchView({
 
   const markers = useMemo<MoonMarker[]>(() => {
     if (!data) return [];
-    return data.hoursUtc
-      .map((count, hour) => {
-        if (count === 0) return null;
-        const angle = (hour / 24) * Math.PI * 2 - Math.PI * 0.5;
-        const intensity = count / maxHour;
-        const isNight = hour >= 0 && hour <= 4;
-        return {
-          angle,
-          size: 0.7 + intensity * 1.4,
-          color: isNight ? '#e57a6e' : intensity > 0.75 ? '#ece8e1' : '#9c968d',
-          label: `${String(hour).padStart(2, '0')}:00 UTC · ${count} event${count === 1 ? '' : 's'}`,
-        };
-      })
-      .filter((m): m is MoonMarker => m !== null);
+    const out: MoonMarker[] = [];
+    data.hoursUtc.forEach((count, hour) => {
+      if (count === 0) return;
+      const angle = (hour / 24) * Math.PI * 2 - Math.PI * 0.5;
+      const intensity = count / maxHour;
+      const isNight = hour >= 0 && hour <= 4;
+      out.push({
+        angle,
+        size: 0.7 + intensity * 1.4,
+        color: isNight ? '#e57a6e' : intensity > 0.75 ? '#ece8e1' : '#9c968d',
+        label: `${String(hour).padStart(2, '0')}:00 UTC · ${count} event${count === 1 ? '' : 's'}`,
+      });
+    });
+    return out;
   }, [data, maxHour]);
 
   const submitUser = (e: React.FormEvent) => {
@@ -216,6 +217,12 @@ export function NightWatchView({
               })}
             </div>
           </section>
+
+          <ActivityStrip
+            label="Cadence Heatmap (UTC)"
+            hoursUtc={data.hoursUtc}
+            daysUtc={data.daysUtc}
+          />
 
           <div className="wg-two-col">
             <section className="wg-panel">
