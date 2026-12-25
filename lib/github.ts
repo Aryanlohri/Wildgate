@@ -1,9 +1,14 @@
 // Cached, rate-limit-aware GitHub REST helpers for Wildgate.
 // Uses optional process.env.GITHUB_TOKEN for higher limits (5,000 req/hr vs 60 req/hr).
 
-type CacheEntry<T> = { expiresAt: number; data: T };
+type CacheEntry<T> = { expiresAt: number; fetchedAt: number; data: T };
 const memCache = new Map<string, CacheEntry<unknown>>();
 const TTL_MS = 10 * 60 * 1000;
+let lastRateLimit: { remaining: number; limit: number; resetAt: number } | null = null;
+
+export function getLastRateLimit() {
+  return lastRateLimit;
+}
 
 export class GitHubError extends Error {
   status: number;
@@ -32,12 +37,22 @@ export async function ghFetch<T>(path: string): Promise<T> {
 
   const res = await fetch(url, { headers, next: { revalidate: 600 } });
 
+  const rem = res.headers.get('x-ratelimit-remaining');
+  const lim = res.headers.get('x-ratelimit-limit');
+  const rst = res.headers.get('x-ratelimit-reset');
+  if (rem && lim) {
+    lastRateLimit = {
+      remaining: Number(rem),
+      limit: Number(lim),
+      resetAt: rst ? Number(rst) * 1000 : Date.now() + 3600_000,
+    };
+  }
+
   if (res.status === 404) {
     throw new GitHubError(404, 'GitHub returned 404. Either this target does not exist or it is hiding in a private repo.');
   }
   if (res.status === 403 || res.status === 429) {
-    const reset = res.headers.get('x-ratelimit-reset');
-    const mins = reset ? Math.max(1, Math.ceil((Number(reset) * 1000 - Date.now()) / 60000)) : 15;
+    const mins = rst ? Math.max(1, Math.ceil((Number(rst) * 1000 - Date.now()) / 60000)) : 15;
     throw new GitHubError(
       429,
       `GitHub rate-limited this server. Try again in ~${mins} min, or set GITHUB_TOKEN in .env.local for 5,000 req/hr.`,
@@ -48,7 +63,7 @@ export async function ghFetch<T>(path: string): Promise<T> {
   }
 
   const data = (await res.json()) as T;
-  memCache.set(url, { expiresAt: now + TTL_MS, data });
+  memCache.set(url, { expiresAt: now + TTL_MS, fetchedAt: now, data });
   return data;
 }
 
@@ -231,6 +246,13 @@ export type RepoForensicsReport = {
     default_branch: string;
   };
   commitCount: number;
+  fetchedAt: number;
+  rateLimit: { remaining: number; limit: number } | null;
+  readiness: {
+    score: number;
+    grade: 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
+    formula: Array<{ factor: string; weight: string; score: number; note: string }>;
+  };
   graveyard: {
     status: 'Alive' | 'Comatose' | 'Flatlined' | 'Zombie';
     causeOfDeath: string;
@@ -461,6 +483,19 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
     ? `\`${hotFiles[0].path}\` showed up in ${hotFiles[0].touches} of the last ${detailed.filter(Boolean).length} sampled commits. Approach with tongs.`
     : 'Not enough file-level diff history available to map blast radius.';
 
+  // Unified transparent Repo Readiness Score (0..100) + formula breakdown
+  const freshnessScore = repo.archived ? 10 : Math.max(15, Math.min(100, Math.round(100 - Math.log10(daysSincePush + 1) * 30)));
+  const busPts = busScore >= 4 ? 100 : busScore === 3 ? 84 : busScore === 2 ? 62 : busScore === 1 ? 30 : 50;
+  const churnPts = Math.max(20, 100 - Math.round(landmineScore * 0.72));
+  const issueRatio = repo.open_issues_count / Math.max(10, repo.stargazers_count * 0.02 + 20);
+  const issuePts = Math.max(25, Math.min(100, Math.round(100 - issueRatio * 14)));
+  const totalReadiness = Math.max(
+    0,
+    Math.min(100, Math.round(freshnessScore * 0.35 + busPts * 0.3 + churnPts * 0.2 + issuePts * 0.15)),
+  );
+  const readinessGrade: RepoForensicsReport['readiness']['grade'] =
+    totalReadiness >= 90 ? 'S' : totalReadiness >= 80 ? 'A' : totalReadiness >= 70 ? 'B' : totalReadiness >= 56 ? 'C' : totalReadiness >= 42 ? 'D' : 'F';
+
   return {
     repo: {
       full_name: repo.full_name,
@@ -477,6 +512,18 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
       default_branch: repo.default_branch ?? 'main',
     },
     commitCount: commits.length,
+    fetchedAt: Date.now(),
+    rateLimit: lastRateLimit ? { remaining: lastRateLimit.remaining, limit: lastRateLimit.limit } : null,
+    readiness: {
+      score: totalReadiness,
+      grade: readinessGrade,
+      formula: [
+        { factor: 'Pulse Freshness', weight: '35%', score: freshnessScore, note: repo.archived ? 'Archived repository' : `${daysSincePush}d since last push` },
+        { factor: 'Bus Factor Resilience', weight: '30%', score: busPts, note: `${busScore} key contributor${busScore === 1 ? '' : 's'} carry ≥50%` },
+        { factor: 'Churn Stability', weight: '20%', score: churnPts, note: `Inverse of Landmine Index (${landmineScore}/100)` },
+        { factor: 'Issue Hygiene', weight: '15%', score: issuePts, note: `${repo.open_issues_count.toLocaleString('en-US')} open issues vs repo scale` },
+      ],
+    },
     graveyard: {
       status,
       causeOfDeath,
