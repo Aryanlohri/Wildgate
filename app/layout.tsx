@@ -1,6 +1,7 @@
 import './globals.css';
 import { DM_Sans, Instrument_Serif, IBM_Plex_Mono } from 'next/font/google';
 import { SiteHeader } from '@/components/SiteHeader';
+import { ToneProvider } from '@/components/ToneContext';
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -25,6 +26,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: 'Wildgate — Orbital Engineering Intelligence',
   description:
     'One moon. Eleven precision lenses for code forensics, repository risk, latency probes, diff audits, and incident postmortems.',
@@ -45,8 +47,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body>
-        <SiteHeader />
-        {children}
+        <ToneProvider>
+          <SiteHeader />
+          {children}
+        </ToneProvider>
       </body>
     </html>
   );

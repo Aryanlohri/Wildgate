@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { playEclipseChime } from '@/lib/sound';
+
 export type MoonTheme = 'eclipse' | 'paper';
 
 export function ThemeSwitcher() {
@@ -23,6 +25,7 @@ export function ThemeSwitcher() {
 
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     const next: MoonTheme = theme === 'eclipse' ? 'paper' : 'eclipse';
+    playEclipseChime(next === 'paper');
     const commit = () => {
       setTheme(next);
       document.documentElement.setAttribute('data-theme', next);

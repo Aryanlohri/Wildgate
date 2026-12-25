@@ -188,7 +188,7 @@ select {
 /* ---------- Moon Core ---------- */
 
 .wl-hero {
-  --wl-h: clamp(600px, calc(100svh - 58px), 860px);
+  --wl-h: clamp(580px, calc(100svh - 76px), 860px);
   position: relative;
   min-height: var(--wl-h);
   width: 100%;
@@ -2465,6 +2465,312 @@ html:active-view-transition body {
 @media (max-width: 960px) {
   .lp-showcase--asym {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Award-Winning Floating Architectural Navbar Dock ---------- */
+
+.wg-nav-shell {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: padding 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wg-nav-dock {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 1140px;
+  height: 52px;
+  padding: 0 8px 0 18px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--nav-scrolled-bg);
+  backdrop-filter: blur(20px) saturate(1.25);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 40px rgba(0, 0, 0, 0.28);
+  transition: max-width 340ms cubic-bezier(0.22, 1, 0.36, 1), background 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.wg-nav-shell.is-top-home .wg-nav-dock {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.wg-nav-shell.is-scrolled .wg-nav-dock {
+  max-width: 1020px;
+  border-color: var(--border-strong);
+}
+
+[data-theme="paper"] .wg-nav-dock {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px rgba(18, 20, 23, 0.08);
+}
+
+[data-theme="paper"] .wg-nav-shell.is-top-home .wg-nav-dock {
+  box-shadow: none;
+}
+
+.wg-nav-pills {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--phosphor-soft);
+}
+
+.wg-nav-pill-slider {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: calc(100% - 6px);
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.wg-nav-pills .wg-nav__link {
+  position: relative;
+  z-index: 1;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.79rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.wg-nav-pills .wg-nav__link:hover,
+.wg-nav-pills .wg-nav__link--active {
+  color: var(--text);
+  background: transparent;
+}
+
+.wg-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wg-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.wg-icon-btn:hover,
+.wg-icon-btn.is-on {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.wg-nav-signin {
+  border-radius: 999px;
+  height: 32px;
+  padding: 0 14px;
+}
+
+/* ---------- Physical Cotton-Rag Paper Fiber & Horizon Edge Vignette ---------- */
+
+[data-theme="paper"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 990;
+  opacity: 0.036;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+[data-theme="eclipse"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 990;
+  background: radial-gradient(ellipse 88% 82% at 50% 42%, transparent 56%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+/* ---------- Moon Interactive Hover Callout Tooltip ---------- */
+
+.wl-moon-tip {
+  position: absolute;
+  transform: translate(-50%, -138%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--nav-scrolled-bg);
+  backdrop-filter: blur(12px);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.wl-moon-tip__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--phosphor);
+}
+
+/* ---------- Celestial Orbital Loader ---------- */
+
+.wg-orbital-loader {
+  padding: 48px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.wg-orbital-ring {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  animation: wg-spin 2.2s linear infinite;
+}
+
+.wg-orbital-ring__sat {
+  position: absolute;
+  top: -3.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--phosphor);
+  box-shadow: 0 0 12px var(--phosphor);
+}
+
+@keyframes wg-spin {
+  to { transform: rotate(360deg); }
+}
+
+.wg-orbital-loader__title {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  color: var(--text);
+}
+
+.wg-orbital-loader__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.wg-orbital-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.4;
+  transition: opacity 240ms ease, color 240ms ease;
+}
+
+.wg-orbital-step.is-active,
+.wg-orbital-step.is-done {
+  opacity: 1;
+  color: var(--text);
+}
+
+.wg-orbital-step__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ---------- Editorial Print / PDF Dossier Stylesheet ---------- */
+
+@media print {
+  .wg-nav-shell,
+  .no-print,
+  .wg-toast,
+  .wg-theme-toggle,
+  .lp-hud {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+    color: #111318 !important;
+  }
+
+  body::after {
+    display: none !important;
+  }
+
+  .wg-page,
+  .wg-panel,
+  .wg-stat,
+  .wg-row,
+  .wg-page__hero {
+    background: #ffffff !important;
+    border-color: rgba(17, 19, 24, 0.16) !important;
+    box-shadow: none !important;
+    color: #111318 !important;
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 960px) {
+  .wg-nav-pills {
+    display: none;
+  }
+  .wg-nav-shell {
+    padding: 8px 12px;
+  }
+  .wg-nav-dock {
+    padding: 0 8px 0 14px;
+  }
+  .wg-nav-dock .wg-theme-toggle__label {
+    display: none;
+  }
+  .wg-nav-dock .wg-theme-toggle {
+    padding: 0 9px;
   }
 }
 

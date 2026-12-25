@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CommandPalette } from './CommandPalette';
 import { ThemeSwitcher } from './ThemeSwitcher';
+import { isSoundEnabled, playTick, setSoundEnabled } from '@/lib/sound';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', match: '/dashboard' },
@@ -18,59 +19,112 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
   const isHome = pathname === '/';
 
   useEffect(() => {
+    setSoundOn(isSoundEnabled());
     const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const navClass = [
-    'wg-nav',
-    isHome && !scrolled ? 'wg-nav--transparent' : '',
-    scrolled ? 'wg-nav--scrolled' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  // Fluid sliding active pill indicator inside the floating nav dock
+  useLayoutEffect(() => {
+    const navEl = navRef.current;
+    const pillEl = pillRef.current;
+    if (!navEl || !pillEl) return;
+    const active = navEl.querySelector<HTMLAnchorElement>('.wg-nav__link--active');
+    if (!active) {
+      pillEl.style.opacity = '0';
+      return;
+    }
+    pillEl.style.opacity = '1';
+    pillEl.style.width = `${active.offsetWidth}px`;
+    pillEl.style.transform = `translateX(${active.offsetLeft}px)`;
+  }, [pathname]);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+    if (next) playTick(740, 0.06, 0.032);
+  };
 
   return (
     <>
-      <header className={navClass}>
-        <Link href="/" className="wg-nav__brand">
-          <span className="wg-nav__dot" aria-hidden="true" />
-          <span className="wg-display">Wildgate</span>
-        </Link>
-
-        <nav className="wg-nav__links" aria-label="Primary">
-          {NAV.map((item) => (
-            <Link
-              key={item.match}
-              href={item.href}
-              className={`wg-nav__link${pathname.startsWith(item.match) ? ' wg-nav__link--active' : ''}`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <ThemeSwitcher />
-          <button
-            type="button"
-            className="wg-kbd-btn"
-            onClick={() => setOpen(true)}
-            aria-label="Open command palette"
+      <div className={`wg-nav-shell${isHome && !scrolled ? ' is-top-home' : ''}${scrolled ? ' is-scrolled' : ''}`}>
+        <header className="wg-nav-dock">
+          <Link
+            href="/"
+            className="wg-nav__brand"
+            onClick={() => playTick(520, 0.03, 0.02)}
           >
-            <span>Jump…</span>
-            <span className="wg-kbd">⌘K</span>
-          </button>
-          <Link href="/login" className="wg-btn wg-btn--sm wg-btn--primary">
-            Sign in
+            <span className="wg-nav__dot" aria-hidden="true" />
+            <span className="wg-display">Wildgate</span>
           </Link>
-        </div>
-      </header>
+
+          <nav ref={navRef} className="wg-nav-pills" aria-label="Primary">
+            <span ref={pillRef} className="wg-nav-pill-slider" aria-hidden="true" />
+            {NAV.map((item) => (
+              <Link
+                key={item.match}
+                href={item.href}
+                onClick={() => playTick(620, 0.03, 0.02)}
+                className={`wg-nav__link${pathname.startsWith(item.match) ? ' wg-nav__link--active' : ''}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="wg-nav-actions">
+            <button
+              type="button"
+              className={`wg-icon-btn${soundOn ? ' is-on' : ''}`}
+              onClick={toggleSound}
+              aria-label={soundOn ? 'Mute observatory audio' : 'Enable subtle observatory audio'}
+              title={soundOn ? 'Sound on' : 'Sound muted'}
+            >
+              {soundOn ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+              )}
+            </button>
+
+            <ThemeSwitcher />
+
+            <button
+              type="button"
+              className="wg-kbd-btn"
+              onClick={() => {
+                playTick(680, 0.03, 0.02);
+                setOpen(true);
+              }}
+              aria-label="Open command palette"
+            >
+              <span>Jump</span>
+              <span className="wg-kbd">⌘K</span>
+            </button>
+
+            <Link href="/login" className="wg-btn wg-btn--sm wg-btn--primary wg-nav-signin">
+              Sign in
+            </Link>
+          </div>
+        </header>
+      </div>
 
       <CommandPalette open={open} onOpenChange={setOpen} />
     </>

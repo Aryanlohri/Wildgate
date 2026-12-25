@@ -217,8 +217,10 @@ export type MoonMarker = {
   color?: string;
   /** Dot radius multiplier (default 1). */
   size?: number;
-  /** Optional short label drawn on hover/clarity. */
+  /** Optional radial offset multiplier along the orbit ellipse. */
   ringOffset?: number;
+  /** Optional hairline callout label shown when hovering the marker. */
+  label?: string;
   glow?: boolean;
 };
 
@@ -286,6 +288,7 @@ export function Moon({
   const progressBRef = useRef(progressB);
   const markersRef = useRef(markers);
   const [dragging, setDragging] = useState(false);
+  const [hoverTip, setHoverTip] = useState<{ label: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
     alertRef.current = alert;
@@ -338,6 +341,8 @@ export function Moon({
 
     const buckets: number[][] = Array.from({ length: 8 }, () => []);
     const trailAngles = new Float32Array(22);
+    // Cache projected marker screen coordinates (CSS px relative to canvas box) for hover callouts
+    let markerHits: Array<{ x: number; y: number; r: number; label: string }> = [];
 
     const readTheme = (): MoonThemeName => {
       const attr = document.documentElement.getAttribute('data-theme');
@@ -394,6 +399,9 @@ export function Moon({
         const px = cx + lx * tiltCos - ly * tiltSin;
         const py = cy + lx * tiltSin + ly * tiltCos;
         const r = (2.6 * (m.size ?? 1)) * dpr;
+        if (m.label) {
+          markerHits.push({ x: px / dpr, y: py / dpr, r: Math.max(12, r / dpr + 8), label: m.label });
+        }
         const color = m.color ?? '#cfeaff';
 
         if (m.glow !== false) {
@@ -589,6 +597,7 @@ export function Moon({
       const tiltSin = Math.sin(tilt);
 
       ctx.clearRect(0, 0, w, h);
+      markerHits = [];
 
       // 1. Back orbital ring arc + markers
       drawOrbitArc(cx, cy, rx, ry, tiltCos, tiltSin, false, boost, dpr);
@@ -834,9 +843,38 @@ export function Moon({
       targetLz = raw[2];
     };
 
+    const onMarkerHover = (e: PointerEvent) => {
+      if (isDragging || markerHits.length === 0) {
+        setHoverTip(null);
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (mx < 0 || my < 0 || mx > rect.width || my > rect.height) {
+        setHoverTip((prev) => (prev ? null : prev));
+        return;
+      }
+      let best: { x: number; y: number; r: number; label: string } | null = null;
+      let bestDist = Infinity;
+      for (const h of markerHits) {
+        const d = Math.hypot(mx - h.x, my - h.y);
+        if (d <= h.r && d < bestDist) {
+          best = h;
+          bestDist = d;
+        }
+      }
+      if (best) {
+        setHoverTip({ label: best.label, x: best.x, y: best.y });
+      } else {
+        setHoverTip((prev) => (prev ? null : prev));
+      }
+    };
+
     if (pointerLight) {
       window.addEventListener('pointermove', onAmbientLight, { passive: true });
     }
+    window.addEventListener('pointermove', onMarkerHover, { passive: true });
 
     if (grabEl && interactive) {
       grabEl.addEventListener('pointerdown', onPointerDown);
@@ -854,6 +892,7 @@ export function Moon({
       if (pointerLight) {
         window.removeEventListener('pointermove', onAmbientLight);
       }
+      window.removeEventListener('pointermove', onMarkerHover);
       if (grabEl && interactive) {
         grabEl.removeEventListener('pointerdown', onPointerDown);
         window.removeEventListener('pointermove', onPointerMove);
@@ -884,6 +923,19 @@ export function Moon({
             title="Drag to rotate · Double-click at your own risk"
             onDoubleClick={() => onPoke?.()}
           />
+        )}
+        {hoverTip && (
+          <div
+            className="wl-moon-tip"
+            style={{
+              left: `${hoverTip.x}px`,
+              top: `${hoverTip.y}px`,
+            }}
+            role="tooltip"
+          >
+            <span className="wl-moon-tip__dot" />
+            <span>{hoverTip.label}</span>
+          </div>
         )}
       </div>
     </>
