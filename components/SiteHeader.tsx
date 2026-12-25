@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CommandPalette } from './CommandPalette';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', match: '/dashboard' },
@@ -55,6 +56,7 @@ export function SiteHeader() {
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ThemeSwitcher />
           <button
             type="button"
             className="wg-kbd-btn"

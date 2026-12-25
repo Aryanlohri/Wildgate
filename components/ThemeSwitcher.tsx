@@ -2,22 +2,31 @@
 
 import { useEffect, useState } from 'react';
 
-export type MoonTheme = 'mare' | 'eclipse' | 'paper';
+export type MoonTheme = 'eclipse' | 'paper' | 'mare';
 
 const OPTIONS: Array<{ id: MoonTheme; label: string; dot: string }> = [
+  { id: 'eclipse', label: 'Horizon', dot: '#f3d2a2' },
+  { id: 'paper', label: 'Paper', dot: '#14161a' },
   { id: 'mare', label: 'Mare', dot: '#cfeaff' },
-  { id: 'eclipse', label: 'Eclipse', dot: '#f5cfa0' },
-  { id: 'paper', label: 'Paper', dot: '#1a1d24' },
 ];
 
 export function ThemeSwitcher() {
-  const [theme, setTheme] = useState<MoonTheme>('mare');
+  const [theme, setTheme] = useState<MoonTheme>('eclipse');
 
   useEffect(() => {
-    const current = document.documentElement.getAttribute('data-theme');
-    if (current === 'eclipse' || current === 'paper' || current === 'mare') {
-      setTheme(current);
-    }
+    const sync = () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      if (current === 'eclipse' || current === 'paper' || current === 'mare') {
+        setTheme(current);
+      }
+    };
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => obs.disconnect();
   }, []);
 
   const apply = (next: MoonTheme) => {
@@ -31,7 +40,7 @@ export function ThemeSwitcher() {
   };
 
   return (
-    <div className="wg-theme-switch" role="group" aria-label="Moon phase theme">
+    <div className="wg-theme-switch" role="group" aria-label="Theme">
       {OPTIONS.map((opt) => (
         <button
           key={opt.id}

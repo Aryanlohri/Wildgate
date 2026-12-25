@@ -28,13 +28,13 @@ export const metadata = {
     'One moon. Eleven precision lenses for code forensics, repository risk, latency probes, diff audits, and incident postmortems.',
 };
 
-const themeBootScript = `try{var t=localStorage.getItem('wg:theme');if(t==='eclipse'||t==='paper'||t==='mare'){document.documentElement.setAttribute('data-theme',t)}}catch(e){}`;
+const themeBootScript = `try{var t=localStorage.getItem('wg:theme');if(t==='eclipse'||t==='paper'||t==='mare'){document.documentElement.setAttribute('data-theme',t)}else{document.documentElement.setAttribute('data-theme','eclipse')}}catch(e){}`;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      data-theme="mare"
+      data-theme="eclipse"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${inter.variable} ${display.variable} ${mono.variable}`}

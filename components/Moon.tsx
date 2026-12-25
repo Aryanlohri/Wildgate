@@ -188,44 +188,46 @@ const THEME_PALETTES: Record<
     satCore: '#f6f3ee',
   },
   eclipse: {
+    // Gargantua-inspired warm accretion light emerging around a deep obsidian core
     dots: [
-      'rgba(120, 74, 48, 0.26)',
-      'rgba(154, 98, 60, 0.42)',
-      'rgba(186, 126, 78, 0.56)',
-      'rgba(214, 156, 102, 0.68)',
-      'rgba(232, 184, 128, 0.8)',
-      'rgba(244, 207, 160, 0.9)',
-      'rgba(250, 224, 190, 0.95)',
-      'rgba(255, 243, 226, 0.99)',
+      'rgba(128, 72, 38, 0.2)',
+      'rgba(164, 98, 50, 0.34)',
+      'rgba(196, 128, 72, 0.48)',
+      'rgba(220, 158, 96, 0.62)',
+      'rgba(236, 186, 126, 0.76)',
+      'rgba(246, 212, 166, 0.88)',
+      'rgba(252, 232, 202, 0.95)',
+      'rgba(255, 246, 232, 1)',
     ],
-    disc: '#0a0706',
-    rimInner: 'rgba(240, 158, 92, ',
-    rimMid: 'rgba(188, 102, 54, ',
-    rimEdge: 'rgba(245, 207, 160, ',
-    arcStart: 'rgba(252, 222, 184, ',
-    arcMid: 'rgba(230, 162, 102, ',
-    orbitStroke: '245, 207, 160',
-    satCore: '#fff5e6',
+    disc: '#060505',
+    rimInner: 'rgba(245, 178, 108, ',
+    rimMid: 'rgba(196, 108, 48, ',
+    rimEdge: 'rgba(255, 224, 178, ',
+    arcStart: 'rgba(255, 236, 204, ',
+    arcMid: 'rgba(238, 174, 102, ',
+    orbitStroke: '246, 212, 166',
+    satCore: '#fff6e8',
   },
   paper: {
+    // Fine graphite / ballpoint ink stipple on warm cotton rag gallery paper
     dots: [
-      'rgba(140, 146, 158, 0.22)',
-      'rgba(112, 118, 130, 0.36)',
-      'rgba(88, 94, 106, 0.48)',
-      'rgba(66, 72, 84, 0.6)',
-      'rgba(48, 52, 62, 0.72)',
-      'rgba(32, 36, 44, 0.82)',
-      'rgba(20, 22, 28, 0.9)',
-      'rgba(12, 14, 18, 0.96)',
+      'rgba(130, 128, 122, 0.18)',
+      'rgba(104, 102, 98, 0.32)',
+      'rgba(82, 81, 79, 0.46)',
+      'rgba(62, 62, 62, 0.6)',
+      'rgba(44, 45, 48, 0.72)',
+      'rgba(30, 31, 35, 0.82)',
+      'rgba(20, 21, 25, 0.91)',
+      'rgba(12, 13, 17, 0.97)',
     ],
-    disc: '#f6f5f2',
-    rimInner: 'rgba(18, 22, 30, ',
-    rimMid: 'rgba(70, 76, 88, ',
-    rimEdge: 'rgba(18, 22, 30, ',
-    arcStart: 'rgba(18, 22, 30, ',
-    arcMid: 'rgba(62, 68, 82, ',
-    orbitStroke: '18, 22, 30',
-    satCore: '#111318',
+    disc: '#f5f3ee',
+    rimInner: 'rgba(20, 21, 25, ',
+    rimMid: 'rgba(84, 82, 78, ',
+    rimEdge: 'rgba(18, 20, 23, ',
+    arcStart: 'rgba(18, 20, 23, ',
+    arcMid: 'rgba(72, 70, 66, ',
+    orbitStroke: '20, 21, 25',
+    satCore: '#121417',
   },
 };
 
@@ -359,8 +361,8 @@ export function Moon({
 
     const readTheme = (): MoonThemeName => {
       const attr = document.documentElement.getAttribute('data-theme');
-      if (attr === 'eclipse' || attr === 'paper') return attr;
-      return 'mare';
+      if (attr === 'mare' || attr === 'paper') return attr;
+      return 'eclipse';
     };
     let activeTheme: MoonThemeName = readTheme();
     const themeObserver = new MutationObserver(() => {
