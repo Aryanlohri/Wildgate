@@ -1,7 +1,5 @@
-import dns from 'node:dns/promises';
-import net from 'node:net';
-import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rateLimit';
-
+import { probePublic, DestinationError } from '@/lib/publicUrl';
+import { audit, suspended } from '@/lib/policy';
 export type ProbeResult = {
   url: string;
   finalUrl: string;
@@ -21,57 +19,6 @@ export type ProbeResult = {
   findings: string[];
 };
 
-function isPrivateIp(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    return false;
-  }
-  if (net.isIPv6(ip)) {
-    const lower = ip.toLowerCase();
-    if (lower === '::1' || lower === '::') return true;
-    if (lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80:')) return true;
-    if (lower.startsWith('::ffff:')) return isPrivateIp(lower.slice(7));
-    return false;
-  }
-  return true;
-}
-
-async function assertPublicUrl(raw: string): Promise<URL> {
-  const normalized = /^https?:\/\//i.test(raw.trim()) ? raw.trim() : `https://${raw.trim()}`;
-  let parsed: URL;
-  try {
-    parsed = new URL(normalized);
-  } catch {
-    throw new Error('Invalid URL. Give me a real https:// address.');
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error('Only http:// and https:// URLs are allowed.');
-  }
-  const host = parsed.hostname.toLowerCase();
-  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
-    throw new Error('Blocked local/internal host for SSRF safety.');
-  }
-  if (net.isIP(host)) {
-    if (isPrivateIp(host)) throw new Error('Blocked private IP address for SSRF safety.');
-    return parsed;
-  }
-  const resolved = await dns.lookup(host, { all: true }).catch(() => []);
-  if (resolved.length === 0) {
-    throw new Error(`Could not resolve DNS for ${host}.`);
-  }
-  for (const r of resolved) {
-    if (isPrivateIp(r.address)) {
-      throw new Error('Hostname resolves to a private/loopback IP. Probe refused.');
-    }
-  }
-  return parsed;
-}
-
 const SECURITY_HEADERS = [
   'strict-transport-security',
   'content-security-policy',
@@ -80,64 +27,25 @@ const SECURITY_HEADERS = [
   'referrer-policy',
 ];
 
+let active = 0;
 export async function GET(req: Request) {
-  const rl = checkRateLimit(`probe:${getClientIp(req)}`, 24, 60_000);
-  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
-
+  if (suspended('probe')) return Response.json({ error: 'Probes are paused.' }, { status: 503 });
   const { searchParams } = new URL(req.url);
   const rawUrl = searchParams.get('url') ?? '';
   if (!rawUrl.trim()) {
     return Response.json({ error: 'Missing ?url= parameter.' }, { status: 400 });
   }
 
-  let target: URL;
+  if (active >= 8) return Response.json({ error: 'Probe capacity reached.' }, { status: 503 });
+  active++;
   try {
-    target = await assertPublicUrl(rawUrl);
-  } catch (err: any) {
-    return Response.json({ error: err?.message ?? 'Invalid target URL.' }, { status: 400 });
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-
-  try {
-    const t0 = performance.now();
-    const res = await fetch(target.toString(), {
-      method: 'GET',
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'Vesper-Probe/1.0',
-        'Accept-Encoding': 'gzip, deflate, br',
-      },
-      cache: 'no-store',
-    });
-    const tHeaders = performance.now();
-
-    // Read capped body (max 512KB) so bloated pages cannot stall the server
-    const reader = res.body?.getReader();
-    let bytes = 0;
-    const MAX_BYTES = 512 * 1024;
-    if (reader) {
-      while (bytes < MAX_BYTES) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        bytes += value?.byteLength ?? 0;
-      }
-      if (bytes >= MAX_BYTES) {
-        await reader.cancel().catch(() => {});
-      }
-    }
-    const tEnd = performance.now();
-
-    const ttfbMs = Math.max(1, Math.round(tHeaders - t0));
-    const downloadMs = Math.max(0, Math.round(tEnd - tHeaders));
-    const totalMs = Math.max(1, Math.round(tEnd - t0));
-
-    const encoding = res.headers.get('content-encoding') ?? 'none';
-    const cacheControl = res.headers.get('cache-control') ?? 'none';
-    const contentType = res.headers.get('content-type') ?? 'unknown';
-
+    const { original, res, bytes, ttfbMs, downloadMs, totalMs } = await probePublic(
+      rawUrl,
+      AbortSignal.any([req.signal, AbortSignal.timeout(8000)]),
+    );
+    const encoding = res.headers.get('content-encoding') || 'none';
+    const cacheControl = res.headers.get('cache-control') || 'none';
+    const contentType = res.headers.get('content-type') || 'unknown';
     const securityHeaders = SECURITY_HEADERS.map((name) => {
       const value = res.headers.get(name);
       return { name, present: Boolean(value), value };
@@ -149,7 +57,9 @@ export async function GET(req: Request) {
 
     if (res.status >= 400) {
       score -= 35;
-      findings.push(`Returned HTTP ${res.status} (${res.statusText || 'error'}). Not a great first impression.`);
+      findings.push(
+        `Returned HTTP ${res.status} (${res.statusText || 'error'}). Not a great first impression.`,
+      );
     }
     if (ttfbMs > 800) {
       score -= 22;
@@ -160,7 +70,9 @@ export async function GET(req: Request) {
     }
     if (bytes > 250 * 1024) {
       score -= 15;
-      findings.push(`Heavy payload (${Math.round(bytes / 1024)}KB+ sampled). Consider trimming the HTML/JS diet.`);
+      findings.push(
+        `Heavy payload (${Math.round(bytes / 1024)}KB+ sampled). Consider trimming the HTML/JS diet.`,
+      );
     }
     if (encoding === 'none' && bytes > 4096) {
       score -= 12;
@@ -194,8 +106,8 @@ export async function GET(req: Request) {
               : `Ouch (${totalMs}ms). This response needs a diet, compression, and a hug.`;
 
     const payload: ProbeResult = {
-      url: target.toString(),
-      finalUrl: res.url || target.toString(),
+      url: original,
+      finalUrl: res.url || original,
       status: res.status,
       statusText: res.statusText,
       ttfbMs,
@@ -212,13 +124,20 @@ export async function GET(req: Request) {
       findings,
     };
     return Response.json(payload);
-  } catch (err: any) {
-    const msg =
-      err?.name === 'AbortError'
-        ? 'Probe timed out after 8 seconds. That endpoint is moving in slow motion.'
-        : `Probe failed: ${err?.message ?? 'network error'}`;
-    return Response.json({ error: msg }, { status: 502 });
+  } catch (err) {
+    if (err instanceof DestinationError) {
+      audit('blocked-target');
+      return Response.json(
+        { error: 'Use a public HTTP or HTTPS destination on its default port.' },
+        { status: 400 },
+      );
+    }
+    const timeout = err instanceof Error && ['TimeoutError', 'AbortError'].includes(err.name);
+    return Response.json(
+      { error: timeout ? 'Probe timed out.' : 'Could not reach this destination.' },
+      { status: timeout ? 504 : 502 },
+    );
   } finally {
-    clearTimeout(timeout);
+    active--;
   }
 }
