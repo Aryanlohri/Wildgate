@@ -12,7 +12,7 @@ import { useTone } from './ToneContext';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import './footer.css';
 
-const project = 'https://github.com/Aryanlohri/Wildgate';
+const project = 'https://github.com/Aryanlohri/Vesper';
 const groups = [
   [
     'Observatory',

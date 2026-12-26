@@ -4,7 +4,7 @@
 
 *Orbital engineering intelligence — eleven precision instruments around one living moon.*
 
-[![CI](https://github.com/Aryanlohri/Wildgate/actions/workflows/ci.yml/badge.svg)](https://github.com/Aryanlohri/Wildgate/actions/workflows/ci.yml)
+[![CI](https://github.com/Aryanlohri/Vesper/actions/workflows/ci.yml/badge.svg)](https://github.com/Aryanlohri/Vesper/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-070606?style=flat&labelColor=151518&color=f1e1ca)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-070606?style=flat&labelColor=151518&color=f1e1ca)
 ![Tests](https://img.shields.io/badge/tests-node%3Atest-070606?style=flat&labelColor=151518&color=c2d4c4)
@@ -113,7 +113,7 @@ Every **Repository Dossier** (`/repo/[owner]/[repo]`) also includes:
 Requires **Node.js 20.9+** (Node 22+ recommended for native TypeScript stripping in `npm test`).
 
 ```bash
-git clone https://github.com/Aryanlohri/Wildgate.git Vesper
+git clone https://github.com/Aryanlohri/Vesper.git
 cd Vesper
 npm install
 cp .env.example .env.local

@@ -260,7 +260,7 @@ export function scanGitDiff(rawDiff: string): DiffScanReport {
         tool: {
           driver: {
             name: 'Vesper PR Crime Scene',
-            informationUri: 'https://github.com/Aryanlohri/Wildgate',
+            informationUri: 'https://github.com/Aryanlohri/Vesper',
             rules: RULES.map((r) => ({
               id: r.ruleId,
               shortDescription: { text: r.rule },
