@@ -1,4 +1,8 @@
 'use client';
+import {SecurityPanel} from './SecurityPanel';
+import {Glyph,MapButton} from './Instruments';
+import {validPair} from '@/lib/validation';
+import {notify,copy} from '@/lib/feedback';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -38,7 +42,6 @@ export function DashboardView({
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [watchInput, setWatchInput] = useState('');
-  const [digestToast, setDigestToast] = useState<string | null>(null);
 
   const copyWeeklyDigest = async () => {
     const items = history.length > 0 ? history.slice(0, 6) : repos.slice(0, 6).map((r) => ({
@@ -53,9 +56,8 @@ export function DashboardView({
       ``,
       watchlist.length ? `Pinned watchlist: ${watchlist.join(', ')}` : '',
     ].filter(Boolean);
-    await navigator.clipboard.writeText(lines.join('\n'));
-    setDigestToast('Monday Slack/Discord digest copied.');
-    setTimeout(() => setDigestToast(null), 2400);
+    if(!await copy(lines.join('\n')))return;
+    notify('Repository digest copied.');
   };
 
   useEffect(() => {
@@ -65,7 +67,7 @@ export function DashboardView({
     } catch {
       // Ignore storage failure
     }
-    setHistory(readHistory());
+    const sync=()=>setHistory(readHistory());sync();window.addEventListener("wg-history",sync);return()=>window.removeEventListener("wg-history",sync);
   }, []);
 
   const toggleTone = (next: 'executive' | 'wit') => setTone(next);
@@ -73,10 +75,10 @@ export function DashboardView({
   const addWatch = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = watchInput.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '');
-    if (!clean.includes('/')) return;
+    if(!validPair(clean)){notify('Use owner/repository to pin a project.');return}
     const next = [clean, ...watchlist.filter((w) => w !== clean)].slice(0, 8);
     setWatchlist(next);
-    setWatchInput('');
+    setWatchInput('');notify('Repository pinned');
     try {
       localStorage.setItem('wg:watchlist', JSON.stringify(next));
     } catch {
@@ -86,6 +88,7 @@ export function DashboardView({
 
   const removeWatch = (item: string) => {
     const next = watchlist.filter((w) => w !== item);
+    notify('Pin removed',()=>setWatchlist(list=>{const restored=[item,...list.filter(w=>w!==item)].slice(0,8);localStorage.setItem('wg:watchlist',JSON.stringify(restored));return restored}));
     setWatchlist(next);
     try {
       localStorage.setItem('wg:watchlist', JSON.stringify(next));
@@ -118,7 +121,7 @@ export function DashboardView({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={user.avatar_url} alt={user.login} className="dash-avatar" />
           ) : (
-            <div className="dash-avatar" aria-hidden="true">W</div>
+            <div className="dash-avatar" aria-hidden="true">V</div>
           )}
           <div>
             <h1 style={{ margin: 0, fontSize: '1.35rem', letterSpacing: '-0.025em' }}>
@@ -130,7 +133,7 @@ export function DashboardView({
                   ? 'Authenticated GitHub session active. Select a repository or launch a diagnostic.'
                   : 'GitHub connected. Let’s see which repo has been living dangerously.'
                 : tone === 'executive'
-                  ? 'Guest workspace active. Connect GitHub for higher API limits and personal repos.'
+                  ? 'Explore public projects or sign in to see your recent repositories.'
                   : 'Running in Explorer Mode—all 11 lenses unlocked, zero excuses.'}
             </p>
           </div>
@@ -163,12 +166,13 @@ export function DashboardView({
             </button>
           </div>
 
+          {user&&<SecurityPanel/>}
           {user ? (
             <form method="post" action="/api/auth/logout"><button type="submit" className="wg-btn wg-btn--sm wg-btn--ghost">
               Sign out
             </button></form>
           ) : (
-            <Link href="/login" className="wg-btn wg-btn--sm wg-btn--primary">
+            <Link prefetch={false} href="/login" className="wg-btn wg-btn--sm wg-btn--primary">
               Sign in with GitHub
             </Link>
           )}
@@ -195,6 +199,10 @@ export function DashboardView({
               placeholder="e.g. vercel/next.js, torvalds, https://github.com, bun vs deno..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onPaste={(event) => {
+                const raw=event.clipboardData.getData('text');
+                if(detectIntent(raw)?.storageKey){event.preventDefault();setQuery(raw)}
+              }}
             />
             <button type="submit" className="wg-btn wg-btn--primary" disabled={!intent}>
               {intent ? `Open ${intent.label}` : 'Launch'}
@@ -209,11 +217,11 @@ export function DashboardView({
               </>
             ) : (
               <>
-                <Link href="/night-watch/torvalds" className="wg-chip">Night Watch: @torvalds</Link>
-                <Link href="/org/vercel" className="wg-chip">Org Matrix: vercel</Link>
-                <Link href="/war?a=oven-sh/bun&b=denoland/deno" className="wg-chip">bun vs deno</Link>
-                <Link href="/dark-matter?url=https%3A%2F%2Fgithub.com" className="wg-chip">Probe github.com</Link>
-                <Link href="/arena" className="wg-chip">Play Zero-Day Orbit</Link>
+                <Link prefetch={false} href="/night-watch/torvalds" className="wg-chip">Night Watch: @torvalds</Link>
+                <Link prefetch={false} href="/org/vercel" className="wg-chip">Org Matrix: vercel</Link>
+                <Link prefetch={false} href="/war?a=oven-sh/bun&b=denoland/deno" className="wg-chip">bun vs deno</Link>
+                <Link prefetch={false} href="/dark-matter?url=https%3A%2F%2Fgithub.com" className="wg-chip">Probe github.com</Link>
+                <Link prefetch={false} href="/arena" className="wg-chip">Play Zero-Day Orbit</Link>
               </>
             )}
           </div>
@@ -225,10 +233,10 @@ export function DashboardView({
           </div>
           <div>
             <div style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: 'var(--phosphor)', letterSpacing: '0.14em' }}>
-              ALL SYSTEMS NOMINAL
+              <MapButton/>
             </div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 4 }}>
-              11 modules ready · Press ⌘K anytime
+              11 instruments · Ctrl / ⌘ K
             </div>
           </div>
         </div>
@@ -258,7 +266,7 @@ export function DashboardView({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {watchlist.map((w) => (
               <span key={w} className="wg-chip">
-                <Link href={`/repo/${w}`}>{w}</Link>
+                <Link prefetch={false} href={`/repo/${w}`}>{w}</Link>
                 <button
                   type="button"
                   onClick={() => removeWatch(w)}
@@ -274,7 +282,7 @@ export function DashboardView({
 
         <div className="dash-repo-grid">
           {repos.map((r) => (
-            <Link key={r.full_name} href={`/repo/${r.full_name}`} className="dash-repo-open">
+            <Link prefetch={false} key={r.full_name} href={`/repo/${r.full_name}`} className="dash-repo-open">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
                   <strong style={{ fontSize: '1.05rem', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -318,7 +326,7 @@ export function DashboardView({
           </div>
           <div className="dash-ledger">
             {history.slice(0, 6).map((h) => (
-              <Link key={h.id} href={h.href} className="dash-ledger__row">
+              <Link prefetch={false} key={h.id} href={h.href} className="dash-ledger__row">
                 <strong style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: '1.08rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {h.label}
                 </strong>
@@ -344,10 +352,10 @@ export function DashboardView({
             </div>
             <div className={`wg-grid${items.length <= 2 ? ' wg-grid--2' : ''}`}>
               {items.map((m) => (
-                <Link key={m.id} href={m.href} className="wg-module-card">
+                <Link prefetch={false} key={m.id} href={m.href} className="wg-module-card">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div className="wg-module-card__top">
-                      <span className="wg-module-card__num">{m.number}</span>
+                      <Glyph number={m.number}/><span className="wg-module-card__num">{m.number}</span>
                       <span className={`wg-badge wg-badge--${m.accent}`}>{m.sampleLabel}</span>
                     </div>
                     <h3 className="wg-module-card__name">{m.name}</h3>
@@ -363,7 +371,6 @@ export function DashboardView({
           </section>
         );
       })}
-      {digestToast && <div className="wg-toast">{digestToast}</div>}
     </main>
   );
 }
