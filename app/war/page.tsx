@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 
 async function loadSide(raw: string): Promise<WarSide> {
   const clean = raw.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^@/, '');
+  if(clean.split('/').length>2)throw new GitHubError(400,'Use a username or owner/repository.');
   if (clean.includes('/')) {
     const [owner, repo] = clean.split('/');
     const r = await getRepoForensics(owner, repo);
@@ -46,6 +47,7 @@ export default async function OrbitWarPage({
 
   try {
     const [sideA, sideB] = await Promise.all([loadSide(rawA), loadSide(rawB)]);
+    if(sideA.kind!==sideB.kind)throw new GitHubError(400,'Compare two users or two repositories.');
     return <OrbitWarView initialA={rawA} initialB={rawB} sideA={sideA} sideB={sideB} error={null} />;
   } catch (err) {
     const msg =

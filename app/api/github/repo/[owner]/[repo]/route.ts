@@ -1,13 +1,6 @@
 import { getRepoForensics, GitHubError } from '@/lib/github';
-import { checkRateLimit, getClientIp, rateLimitResponse } from '@/lib/rateLimit';
 
-export async function GET(
-  req: Request,
-  context: { params: Promise<{ owner: string; repo: string }> },
-) {
-  const rl = checkRateLimit(`gh:${getClientIp(req)}`, 30, 60_000);
-  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
-
+export async function GET(req: Request, context: { params: Promise<{ owner: string; repo: string }> }) {
   const { owner, repo } = await context.params;
   try {
     const report = await getRepoForensics(owner, repo);

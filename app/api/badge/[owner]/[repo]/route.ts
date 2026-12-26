@@ -4,15 +4,17 @@ function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export async function GET(
-  req: Request,
-  context: { params: Promise<{ owner: string; repo: string }> },
-) {
+export async function GET(req: Request, context: { params: Promise<{ owner: string; repo: string }> }) {
   const { owner, repo } = await context.params;
   const { searchParams } = new URL(req.url);
   const metric = searchParams.get('metric') || 'grade';
   const paper = searchParams.get('theme') === 'paper';
 
+  if (
+    !['grade', 'bus', 'pulse'].includes(metric) ||
+    !['paper', 'horizon'].includes(searchParams.get('theme') || 'horizon')
+  )
+    return Response.json({ error: 'Unknown badge option.' }, { status: 400 });
   let left = 'vesper';
   let right = 'unavailable';
   let dot = '#8f8b84';

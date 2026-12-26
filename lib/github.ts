@@ -1,3 +1,37 @@
+import {validOwner,validRepo} from './validation';
+import {suspended,audit} from './policy';
+
+const pending=new Map<string,Promise<unknown>>();
+let failures=0, nextAttempt=0;
+async function boundedText(res:Response,limit=3000000){
+ if(!res.body)return '';
+ const reader=res.body.getReader(),decoder=new TextDecoder();
+ let bytes=0,text='';
+ try{
+ while(true){
+ const {value,done}=await reader.read();
+ if(done)break;
+ bytes+=value.length;
+ if(bytes>limit)throw new GitHubError(502,'Response exceeds the safe size limit.');
+ text+=decoder.decode(value,{stream:true});
+ }
+ return text+decoder.decode();
+ }finally{await reader.cancel().catch(()=>{})}
+}
+export async function ghFetch<T>(path:string):Promise<T>{
+ if(!path.startsWith('/')||path.startsWith('//')||suspended('github'))throw new GitHubError(503,'GitHub analysis is paused.');
+ const inflight=pending.get(path);
+ if(inflight)return inflight as Promise<T>;
+ if(pending.size>=48||Date.now()<nextAttempt)throw new GitHubError(503,'GitHub is busy. Please retry shortly.');
+ const task=load<T>(path).then(v=>{failures=0;return v},err=>{
+ if(!(err instanceof GitHubError)||err.status>=500){
+ if(++failures>=8){nextAttempt=Date.now()+30000;failures=0;audit('upstream')}
+ }
+ throw err;
+ }).finally(()=>pending.delete(path));
+ pending.set(path,task);
+ return task;
+}
 // Cached, rate-limit-aware GitHub REST helpers for Vesper.
 // Uses optional process.env.GITHUB_TOKEN for higher limits (5,000 req/hr vs 60 req/hr).
 
@@ -18,8 +52,8 @@ export class GitHubError extends Error {
   }
 }
 
-export async function ghFetch<T>(path: string): Promise<T> {
-  const url = path.startsWith('http') ? path : `https://api.github.com${path}`;
+async function load<T>(path: string): Promise<T> {
+  const url = `https://api.github.com${path}`;
   const now = Date.now();
   const cached = memCache.get(url);
   if (cached && cached.expiresAt > now) {
@@ -35,7 +69,7 @@ export async function ghFetch<T>(path: string): Promise<T> {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
 
-  const res = await fetch(url, { headers, next: { revalidate: 600 } });
+  const res = await fetch(url, { headers, signal:AbortSignal.timeout(6500),redirect:'error',cache:'no-store' });
 
   const rem = res.headers.get('x-ratelimit-remaining');
   const lim = res.headers.get('x-ratelimit-limit');
@@ -55,14 +89,20 @@ export async function ghFetch<T>(path: string): Promise<T> {
     const mins = rst ? Math.max(1, Math.ceil((Number(rst) * 1000 - Date.now()) / 60000)) : 15;
     throw new GitHubError(
       429,
-      `GitHub rate-limited this server. Try again in ~${mins} min, or set GITHUB_TOKEN in .env.local for 5,000 req/hr.`,
+      `GitHub rate-limited this server. Try again in ~${mins} min.`,
     );
   }
   if (!res.ok) {
     throw new GitHubError(res.status, `GitHub API returned HTTP ${res.status}.`);
   }
 
-  const data = (await res.json()) as T;
+  const raw=await boundedText(res);
+ let parsed=JSON.parse(raw);
+ if(parsed?.private===true)throw new GitHubError(404,'Repository unavailable.');
+ if(Array.isArray(parsed))parsed=parsed.filter(item=>item?.private!==true);
+ const data=parsed as T;
+ if(raw.length>150000)return data;
+ if(memCache.size>=200)memCache.delete(memCache.keys().next().value!);
   memCache.set(url, { expiresAt: now + TTL_MS, fetchedAt: now, data });
   return data;
 }
@@ -76,11 +116,12 @@ export async function ghFetchText(url: string, accept: string): Promise<string> 
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
-  const res = await fetch(url, { headers, cache: 'no-store' });
+  if(new URL(url).origin!=='https://api.github.com'||suspended('github'))throw new GitHubError(503,'Unavailable.');
+  const res = await fetch(url, { headers, cache: 'no-store',redirect:'error', signal:AbortSignal.timeout(6500) });
   if (!res.ok) {
     throw new GitHubError(res.status, `Failed to fetch PR diff (HTTP ${res.status}).`);
   }
-  return res.text();
+  return boundedText(res,800000);
 }
 
 export type NightWatchReport = {
@@ -142,10 +183,11 @@ function classifyChronotype(midnightPct: number, weekendPct: number, peakHour: n
 }
 
 export async function getNightWatch(username: string): Promise<NightWatchReport> {
+  if(!validOwner(username.replace(/^@/,'')))throw new GitHubError(400,'Check the GitHub username.');
   const safeUser = encodeURIComponent(username.replace(/^@/, ''));
   const [user, repos, events] = await Promise.all([
     ghFetch<any>(`/users/${safeUser}`),
-    ghFetch<any[]>(`/users/${safeUser}/repos?sort=pushed&per_page=30`),
+    ghFetch<any[]>(`/users/${safeUser}/repos?type=public&sort=pushed&per_page=30`),
     ghFetch<any[]>(`/users/${safeUser}/events/public?per_page=100`).catch(() => []),
   ]);
 
@@ -349,14 +391,20 @@ function buildTarot(commits: any[], repoName: string): RepoForensicsReport['taro
   ];
 }
 
+export async function publicRepo(owner:string,repo:string){
+ if(!validOwner(owner)||!validRepo(repo))throw new GitHubError(400,'Check the repository name.');
+ const path='/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo);
+ const details=await ghFetch<any>(path);
+ if(details.private!==false||details.visibility&&details.visibility!=='public')throw new GitHubError(404,'Repository unavailable.');
+ return details;
+}
 export async function getRepoForensics(owner: string, repoName: string): Promise<RepoForensicsReport> {
+  if(!validOwner(owner)||!validRepo(repoName))throw new GitHubError(400,'Check the repository name.');
   const o = encodeURIComponent(owner);
   const r = encodeURIComponent(repoName);
 
-  const [repo, commits] = await Promise.all([
-    ghFetch<any>(`/repos/${o}/${r}`),
-    ghFetch<any[]>(`/repos/${o}/${r}/commits?per_page=80`).catch(() => []),
-  ]);
+  const repo=await publicRepo(owner,repoName);
+  const commits=await ghFetch<any[]>('/repos/'+o+'/'+r+'/commits?per_page=80').catch(()=>[]);
 
   // Fetch detailed stats for up to 12 most recent commits to compute real Blast Radius hotspots
   // without burning the unauthenticated rate limit.
@@ -457,7 +505,7 @@ export async function getRepoForensics(owner: string, repoName: string): Promise
             cache: 'no-store',
           });
           if (osvRes.ok) {
-            const osvData = (await osvRes.json()) as {
+            const osvData = (JSON.parse(await boundedText(osvRes))) as {
               results?: Array<{ vulns?: Array<{ id: string; summary?: string }> }>;
             };
             (osvData.results ?? []).forEach((resItem, idx) => {

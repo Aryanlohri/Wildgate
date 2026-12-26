@@ -1,3 +1,4 @@
+import {suspended} from '@/lib/policy';
 import { getSession } from '@/lib/auth';
 import { DashboardView, type DashboardRepo } from '@/components/DashboardView';
 
@@ -32,7 +33,7 @@ export default async function DashboardPage() {
   let repos: DashboardRepo[] = FEATURED_REPOS;
   let rateLimit: { remaining: number; limit: number } | null = null;
 
-  if (session) {
+  if(suspended('github')){rateLimit=null} else if (session) {
     try {
       const headers = {
         Authorization: `Bearer ${session.accessToken}`,
@@ -41,7 +42,7 @@ export default async function DashboardPage() {
       };
       const res = await fetch('https://api.github.com/user/repos?sort=pushed&per_page=6', {
         headers,
-        cache: 'no-store',
+        cache: 'no-store', redirect:'error',signal:AbortSignal.timeout(4500),
       });
       const rem = res.headers.get('x-ratelimit-remaining');
       const lim = res.headers.get('x-ratelimit-limit');
@@ -65,7 +66,7 @@ export default async function DashboardPage() {
     try {
       const res = await fetch('https://api.github.com/rate_limit', {
         headers: { 'User-Agent': 'Vesper-Observatory' },
-        cache: 'no-store',
+        cache: 'no-store', redirect:'error',signal:AbortSignal.timeout(4500),
       });
       if (res.ok) {
         const data = (await res.json()) as any;
