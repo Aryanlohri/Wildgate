@@ -4,12 +4,6 @@
 type Bucket = { timestamps: number[] };
 const buckets = new Map<string, Bucket>();
 
-export function getClientIp(req: Request): string {
-  const fwd = req.headers.get('x-forwarded-for');
-  if (fwd) return fwd.split(',')[0].trim();
-  return req.headers.get('x-real-ip') || 'local';
-}
-
 export function checkRateLimit(
   key: string,
   limit = 30,
@@ -17,6 +11,10 @@ export function checkRateLimit(
 ): { allowed: boolean; remaining: number; retryAfterSec: number } {
   const now = Date.now();
   const cutoff = now - windowMs;
+  if (buckets.size >= 10000 && !buckets.has(key)) {
+    for (const [id, b] of buckets) if ((b.timestamps.at(-1) ?? 0) < now - 3600000) buckets.delete(id);
+    if (buckets.size >= 10000) return { allowed: false, remaining: 0, retryAfterSec: 60 };
+  }
   const bucket = buckets.get(key) ?? { timestamps: [] };
   bucket.timestamps = bucket.timestamps.filter((t) => t > cutoff);
 
