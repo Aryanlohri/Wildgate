@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     headers: {
       Authorization: `Bearer ${tokenJson.access_token}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'Wildgate-Observatory',
+      'User-Agent': 'Vesper-Observatory',
     },
   });
   if (!userRes.ok) {

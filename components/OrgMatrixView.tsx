@@ -53,7 +53,7 @@ export function OrgMatrixView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `wildgate-org-${org}.csv`;
+    a.download = `vesper-org-${org}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     setToast('Organization matrix CSV exported.');
@@ -106,7 +106,7 @@ export function OrgMatrixView({
             </h1>
             <p className="wg-page__sub">
               Comparing {rows.length} recently updated public repositories side by side. Click any
-              repository to open its full Wildgate Dossier.
+              repository to open its full Vesper Dossier.
             </p>
           </section>
 

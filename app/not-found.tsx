@@ -18,7 +18,7 @@ export default function NotFound() {
       </p>
       <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
         <Link href="/" className="wg-btn wg-btn--primary">
-          Return to Wildgate
+          Return to Vesper
         </Link>
         <Link href="/arena" className="wg-btn">
           Play Zero-Day Orbit

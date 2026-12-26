@@ -15,9 +15,9 @@ export async function generateMetadata({
   const slug = `${owner}/${repo}`;
   const og = `/api/og?eyebrow=${encodeURIComponent('Repository Dossier')}&title=${encodeURIComponent(slug)}&stat=${encodeURIComponent('Live X-Ray')}&subtitle=${encodeURIComponent('Health Grade · Blast Radius · Bus Factor · Graveyard')}`;
   return {
-    title: `${slug} — Wildgate Dossier`,
+    title: `${slug} — Vesper Dossier`,
     openGraph: {
-      title: `${slug} — Wildgate Dossier`,
+      title: `${slug} — Vesper Dossier`,
       images: [og],
     },
   };

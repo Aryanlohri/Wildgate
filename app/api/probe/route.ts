@@ -107,7 +107,7 @@ export async function GET(req: Request) {
       redirect: 'follow',
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Wildgate-Probe/1.0',
+        'User-Agent': 'Vesper-Probe/1.0',
         'Accept-Encoding': 'gzip, deflate, br',
       },
       cache: 'no-store',

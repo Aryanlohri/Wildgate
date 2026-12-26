@@ -64,7 +64,7 @@ export function SiteHeader() {
             onClick={() => playTick(520, 0.03, 0.02)}
           >
             <span className="wg-nav__dot" aria-hidden="true" />
-            <span className="wg-display">Wildgate</span>
+            <span className="wg-display">Vesper</span>
           </Link>
 
           <nav ref={navRef} className="wg-nav-pills" aria-label="Primary">

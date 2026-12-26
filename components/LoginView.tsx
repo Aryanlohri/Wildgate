@@ -30,7 +30,7 @@ export function LoginView({
     <main className="auth-shell">
       <section className="auth-visual auth-bookplate">
         <div className="auth-reticle-meta">
-          <span>Wildgate · Identity</span>
+          <span>Vesper · Identity</span>
           <span>Scope: read:user</span>
         </div>
 
@@ -59,7 +59,7 @@ export function LoginView({
           <div>
             <span className="lp-kicker">Sign in</span>
             <h1 style={{ margin: '10px 0 8px', fontSize: '1.9rem', letterSpacing: '-0.035em' }}>
-              Continue to Wildgate
+              Continue to Vesper
             </h1>
             <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--text-muted)' }}>
               Connect your GitHub account to load your repositories directly into the orbital

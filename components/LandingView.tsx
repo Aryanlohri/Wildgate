@@ -217,7 +217,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       <header className="wl-hero wl-hero--landing">
         <div className="lp-hud lp-hud--tl" aria-hidden="true">
           <span className="lp-hud__dot" />
-          <span>WILDGATE · OBS-01</span>
+          <span>VESPER · OBS-01</span>
         </div>
         {utcClock && (
           <div className="lp-hud lp-hud--tr" aria-hidden="true">
@@ -423,7 +423,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           <h2 className="lp-h2">One calm visual grammar.</h2>
 
           <div className="lp-showcase lp-showcase--asym">
-            <div className="lp-showcase__nav" role="tablist" aria-label="Wildgate wings">
+            <div className="lp-showcase__nav" role="tablist" aria-label="Vesper wings">
               {PILLARS.map((p) => (
                 <button
                   key={p.id}
@@ -548,7 +548,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       </main>
 
       <footer className="wg-footer">
-        <span>Wildgate &middot; Orbital Engineering Intelligence</span>
+        <span>Vesper &middot; Orbital Engineering Intelligence</span>
         <ThemeSwitcher />
         <Link href="/privacy" style={{ color: 'var(--text-muted)' }}>
           Privacy &amp; Methodology

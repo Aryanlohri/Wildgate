@@ -94,7 +94,7 @@ export function ArenaView() {
     return (
       <main className="wg-page">
         <section className="wg-certificate wg-glass">
-          <span className="lp-kicker">Wildgate · Official Commendation</span>
+          <span className="lp-kicker">Vesper · Official Commendation</span>
           <div style={{ width: 140 }} className="wl-moon-inline">
             <Moon variant="full" progress={score / ARENA_BUGS.length} />
           </div>

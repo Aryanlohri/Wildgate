@@ -1,4 +1,4 @@
-// Cached, rate-limit-aware GitHub REST helpers for Wildgate.
+// Cached, rate-limit-aware GitHub REST helpers for Vesper.
 // Uses optional process.env.GITHUB_TOKEN for higher limits (5,000 req/hr vs 60 req/hr).
 
 type CacheEntry<T> = { expiresAt: number; fetchedAt: number; data: T };
@@ -28,7 +28,7 @@ export async function ghFetch<T>(path: string): Promise<T> {
 
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'Wildgate-Observatory',
+    'User-Agent': 'Vesper-Observatory',
     'X-GitHub-Api-Version': '2022-11-28',
   };
   if (process.env.GITHUB_TOKEN) {
@@ -70,7 +70,7 @@ export async function ghFetch<T>(path: string): Promise<T> {
 export async function ghFetchText(url: string, accept: string): Promise<string> {
   const headers: Record<string, string> = {
     Accept: accept,
-    'User-Agent': 'Wildgate-Observatory',
+    'User-Agent': 'Vesper-Observatory',
     'X-GitHub-Api-Version': '2022-11-28',
   };
   if (process.env.GITHUB_TOKEN) {

@@ -1,8 +1,8 @@
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Privacy & Methodology — Wildgate',
-  description: 'How Wildgate handles local parsing, GitHub OAuth scopes, SSRF protection, and scoring.',
+  title: 'Privacy & Methodology — Vesper',
+  description: 'How Vesper handles local parsing, GitHub OAuth scopes, SSRF protection, and scoring.',
 };
 
 export default function PrivacyPage() {
@@ -14,7 +14,7 @@ export default function PrivacyPage() {
           Privacy &amp; Methodology
         </h1>
         <p className="wg-page__sub">
-          Wildgate is designed so sensitive code, credentials, and logs stay strictly on your
+          Vesper is designed so sensitive code, credentials, and logs stay strictly on your
           machine whenever possible.
         </p>
       </section>
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
           Raw <code>git diff</code> text pasted into <strong>PR Crime Scene</strong> and crash logs
           or stack traces pasted into <strong>Blackbox</strong> are parsed exclusively inside your
-          browser. They are never transmitted to Wildgate servers or stored remotely. Matched secret
+          browser. They are never transmitted to Vesper servers or stored remotely. Matched secret
           patterns (e.g. <code>sk-…</code>, <code>AKIA…</code>, <code>ghp_…</code>) are
           automatically redacted in rendered evidence, Markdown exports, and SARIF reports.
         </p>

@@ -1,17 +1,15 @@
 function esc(s: string) {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const title = (searchParams.get('title') ?? 'Wildgate').slice(0, 64);
+  const title = (searchParams.get('title') ?? 'Vesper').slice(0, 64);
   const eyebrow = (searchParams.get('eyebrow') ?? 'Orbital Engineering Intelligence').slice(0, 48);
   const stat = (searchParams.get('stat') ?? '11 Lenses').slice(0, 28);
-  const subtitle = (searchParams.get('subtitle') ?? 'Repo risk, commit forensics, latency probes & local diff audits').slice(0, 90);
+  const subtitle = (
+    searchParams.get('subtitle') ?? 'Repo risk, commit forensics, latency probes & local diff audits'
+  ).slice(0, 90);
   const paper = searchParams.get('theme') === 'paper';
 
   const bg = paper ? '#f5f3ee' : '#070708';
@@ -45,7 +43,7 @@ export async function GET(req: Request) {
   <text x="86" y="342" fill="${accent}" font-family="Georgia, serif" font-style="italic" font-size="82">${esc(stat)}</text>
   <text x="86" y="408" fill="${muted}" font-family="system-ui, sans-serif" font-size="24">${esc(subtitle)}</text>
   <line x1="86" y1="504" x2="660" y2="504" stroke="${line}"/>
-  <text x="86" y="544" fill="${muted}" font-family="ui-monospace, monospace" font-size="15" letter-spacing="2">WILDGATE · OBS-01</text>
+  <text x="86" y="544" fill="${muted}" font-family="ui-monospace, monospace" font-size="15" letter-spacing="2">VESPER · OBS-01</text>
 </svg>`;
 
   return new Response(svg, {

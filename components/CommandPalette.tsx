@@ -75,7 +75,7 @@ export function CommandPalette({
       className="wg-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Wildgate Command Palette"
+      aria-label="Vesper Command Palette"
       onClick={(e) => {
         if (e.target === e.currentTarget) onOpenChange(false);
       }}

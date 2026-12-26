@@ -141,7 +141,7 @@ export function RepoForensicsView({
   const copyFullDossier = async () => {
     if (!data) return;
     const md = [
-      `# Wildgate Dossier: ${data.repo.full_name}`,
+      `# Vesper Dossier: ${data.repo.full_name}`,
       `- **Readiness Grade:** ${data.readiness.grade} (${data.readiness.score}/100)`,
       `- **Status:** ${data.graveyard.status} (${data.graveyard.daysSincePush}d since last push)`,
       `- **Bus Factor:** ${data.busFactor.score} (${data.busFactor.riskLabel})`,
@@ -158,7 +158,7 @@ export function RepoForensicsView({
       ...data.busFactor.contributors.slice(0, 6).map((c) => `- @${c.login}: ${c.commits} commits (${c.sharePct}%)`),
       ``,
       `## README Badge`,
-      `![Wildgate Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)`,
+      `![Vesper Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)`,
     ].join('\n');
     await navigator.clipboard.writeText(md);
     notify('Full dossier Markdown copied.');
@@ -166,7 +166,7 @@ export function RepoForensicsView({
 
   const copyReadmeBadge = async () => {
     if (!data) return;
-    const snippet = `[![Wildgate Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)](${window.location.origin}/repo/${data.repo.full_name})`;
+    const snippet = `[![Vesper Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)](${window.location.origin}/repo/${data.repo.full_name})`;
     await navigator.clipboard.writeText(snippet);
     notify('Live README.md badge snippet copied.');
   };
@@ -205,7 +205,7 @@ export function RepoForensicsView({
                 className="wg-btn wg-btn--sm"
                 onClick={() => {
                   downloadSvgCard({
-                    filename: `wildgate-${data.repo.full_name.replace('/', '-')}-${tab}.svg`,
+                    filename: `vesper-${data.repo.full_name.replace('/', '-')}-${tab}.svg`,
                     eyebrow: `${tab} · ${data.repo.full_name}`,
                     title: `Grade ${data.readiness.grade} · ${data.readiness.score}/100`,
                     stat:
@@ -235,7 +235,7 @@ export function RepoForensicsView({
       {data && (
         <>
           <div className="wg-print-masthead">
-            <span>Wildgate · Engineering Dossier</span>
+            <span>Vesper · Engineering Dossier</span>
             <span>{data.repo.full_name} · Grade {data.readiness.grade} ({data.readiness.score}/100)</span>
             <span>{data.repo.pushed_at.slice(0, 10)}</span>
           </div>

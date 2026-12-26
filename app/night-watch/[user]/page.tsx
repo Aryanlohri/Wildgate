@@ -12,9 +12,9 @@ export async function generateMetadata({
   const { user } = await params;
   const og = `/api/og?eyebrow=${encodeURIComponent('Night Watch')}&title=${encodeURIComponent(`@${user}`)}&stat=${encodeURIComponent('Commit Clock')}&subtitle=${encodeURIComponent('24-hour GitHub chronotype & sleep schedule analysis')}`;
   return {
-    title: `@${user} — Night Watch · Wildgate`,
+    title: `@${user} — Night Watch · Vesper`,
     openGraph: {
-      title: `@${user} — Night Watch · Wildgate`,
+      title: `@${user} — Night Watch · Vesper`,
       images: [og],
     },
   };

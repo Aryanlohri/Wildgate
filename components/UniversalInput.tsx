@@ -68,7 +68,7 @@ export function UniversalHero() {
       </div>
 
       <div className="wl-hero__copy">
-        <h1 className="wl-hero__title">Wildgate</h1>
+        <h1 className="wl-hero__title">Vesper</h1>
         <p className="wl-hero__eyebrow">Orbital Code Forensics</p>
         <p className="wl-hero__desc">
           One moon. Eleven ruthless lenses into how software sleeps, fights, bloats, breaks, and
@@ -89,7 +89,7 @@ export function UniversalHero() {
               placeholder="Paste username, owner/repo, a vs b, URL, PR link, git diff, or stack trace..."
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              aria-label="Universal Wildgate forensics input"
+              aria-label="Universal Vesper forensics input"
             />
             <button
               type="submit"

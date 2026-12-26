@@ -13,7 +13,7 @@ export async function GET(
   const metric = searchParams.get('metric') || 'grade';
   const paper = searchParams.get('theme') === 'paper';
 
-  let left = 'wildgate';
+  let left = 'vesper';
   let right = 'unavailable';
   let dot = '#8f8b84';
 
@@ -28,7 +28,7 @@ export async function GET(
       right = `${data.graveyard.status} · ${data.graveyard.daysSincePush}d`;
       dot = data.graveyard.status === 'Alive' ? '#c2d4c4' : '#e57a6e';
     } else {
-      left = 'wildgate grade';
+      left = 'vesper grade';
       right = `${data.readiness.grade} (${data.readiness.score}/100)`;
       dot = data.readiness.score >= 80 ? '#c2d4c4' : data.readiness.score >= 60 ? '#e6dfd5' : '#e57a6e';
     }

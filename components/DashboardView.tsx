@@ -47,7 +47,7 @@ export function DashboardView({
       href: `/repo/${r.full_name}`,
     }));
     const lines = [
-      `*Wildgate — Weekly Repo Pulse Digest*`,
+      `*Vesper — Weekly Repo Pulse Digest*`,
       ``,
       ...items.map((it) => `• *${it.label}* — ${it.metric ?? 'Checked'} (${window.location.origin}${it.href})`),
       ``,

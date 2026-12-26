@@ -27,7 +27,7 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  title: 'Wildgate — Orbital Engineering Intelligence',
+  title: 'Vesper — Orbital Engineering Intelligence',
   description:
     'One moon. Eleven precision lenses for code forensics, repository risk, latency probes, diff audits, and incident postmortems.',
 };

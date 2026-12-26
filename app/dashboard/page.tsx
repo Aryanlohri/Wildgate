@@ -37,7 +37,7 @@ export default async function DashboardPage() {
       const headers = {
         Authorization: `Bearer ${session.accessToken}`,
         Accept: 'application/vnd.github+json',
-        'User-Agent': 'Wildgate-Observatory',
+        'User-Agent': 'Vesper-Observatory',
       };
       const res = await fetch('https://api.github.com/user/repos?sort=pushed&per_page=6', {
         headers,
@@ -64,7 +64,7 @@ export default async function DashboardPage() {
   } else {
     try {
       const res = await fetch('https://api.github.com/rate_limit', {
-        headers: { 'User-Agent': 'Wildgate-Observatory' },
+        headers: { 'User-Agent': 'Vesper-Observatory' },
         cache: 'no-store',
       });
       if (res.ok) {

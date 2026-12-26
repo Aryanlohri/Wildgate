@@ -124,7 +124,7 @@ export function LandingReveal() {
           <span className="wg-intro__eclipse" />
         </div>
 
-        <div className="wg-intro__wordmark">Wildgate</div>
+        <div className="wg-intro__wordmark">Vesper</div>
 
         <div className="wg-intro__status">{statusForPct(pct)}</div>
 
