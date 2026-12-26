@@ -58,9 +58,14 @@ export function LandingReveal({ heroReady }: { heroReady: boolean }) {
     window.addEventListener('touchmove', skip, { passive: true });
     motion.addEventListener('change', skip);
 
-    // Resolve the generated next/font family, including its fallback. A failed
-    // request settles its slot so the browser can continue with system fonts.
-    const serif = getComputedStyle(root).getPropertyValue('--font-display').trim();
+    // Load only the primary generated next/font family so a missing metric
+    // fallback (for example local("Times New Roman") on Linux) cannot reject
+    // the promise before the real webfont settles. A failed request still
+    // settles its slot so the browser can continue with system fonts.
+    const serif = getComputedStyle(root)
+      .getPropertyValue('--font-display')
+      .split(',')[0]
+      .trim();
     for (const face of faces) {
       document.fonts
         .load(face.replace('var(--font-display)', serif))
