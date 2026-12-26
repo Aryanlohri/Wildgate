@@ -1,6 +1,6 @@
 <div align="center">
 
-# Wildgate
+# Vesper
 
 *Orbital engineering intelligence — eleven precision instruments around one living moon.*
 
@@ -24,23 +24,25 @@
 
 ## Screenshots
 
+The repository reports and comparisons below use sample data.
+
 | **Horizon** — Obsidian & warm champagne corona | **Paper** — Cotton-rag linen & graphite ink |
 | :---: | :---: |
-| ![Wildgate Horizon Hero](docs/screenshots/hero-horizon.png) | ![Wildgate Paper Hero](docs/screenshots/hero-paper.png) |
+| ![Vesper Horizon Hero](docs/screenshots/hero-horizon.png) | ![Vesper Paper Hero](docs/screenshots/hero-paper.png) |
 
-| **Command Center** (`/dashboard`) | **Repository Dossier** (`/repo/oven-sh/bun`) |
+| **Command Center** (`/dashboard`) | **Repository Dossier** (`/repo/[owner]/[repo]`) |
 | :---: | :---: |
-| ![Wildgate Dashboard](docs/screenshots/dashboard.png) | ![Wildgate Repo Dossier](docs/screenshots/repo-dossier.png) |
+| ![Vesper Dashboard](docs/screenshots/dashboard.png) | ![Vesper Repo Dossier](docs/screenshots/repo-dossier.png) |
 
 | **Orbit War** (`/war`) | **PR Crime Scene** (`/crime-scene`) |
 | :---: | :---: |
-| ![Wildgate Orbit War](docs/screenshots/orbit-war.png) | ![Wildgate PR Crime Scene](docs/screenshots/crime-scene.png) |
+| ![Vesper Orbit War](docs/screenshots/orbit-war.png) | ![Vesper PR Crime Scene](docs/screenshots/crime-scene.png) |
 
 ---
 
-## Why Wildgate
+## Why Vesper
 
-Most developer diagnostics look like 2012 spreadsheets, bury insights behind logins, or echo pasted secrets to third-party servers. **Wildgate** pairs calm, editorial craft with real engineering telemetry:
+Most developer diagnostics look like 2012 spreadsheets, bury insights behind logins, or echo pasted secrets to third-party servers. **Vesper** pairs calm, editorial craft with real engineering telemetry:
 
 - **Two tactile themes** — **Horizon** (matte obsidian `#070606` with a whisper-warm champagne-ivory corona) and **Paper** (cotton-rag gallery linen `#f5f3ee` with graphite ink), toggled with a circular **View Transition eclipse** radiating from your click.
 - **Procedural `<canvas>` moon** — Zero external 3D models or textures. Fibonacci-lattice stippled sphere with craters, cursor-tracked lighting, drag inertia, orbital hover tooltips, and intro assembly.
@@ -111,14 +113,14 @@ Every **Repository Dossier** (`/repo/[owner]/[repo]`) also includes:
 Requires **Node.js 20.9+** (Node 22+ recommended for native TypeScript stripping in `npm test`).
 
 ```bash
-git clone https://github.com/Aryanlohri/Wildgate.git
-cd Wildgate
+git clone https://github.com/Aryanlohri/Wildgate.git Vesper
+cd Vesper
 npm install
 cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000`. Everything works immediately in **Explorer Mode** without configuring any secrets.
+Open `http://localhost:3000`. Explorer Mode runs without credentials. See [production configuration](docs/operations.md) before enabling OAuth or deploying.
 
 ### Environment Variables (`.env.local`)
 
@@ -127,8 +129,9 @@ Open `http://localhost:3000`. Everything works immediately in **Explorer Mode** 
 | `GITHUB_TOKEN` | Optional | Raises GitHub REST rate limit from `60/hr` to `5,000/hr` |
 | `GITHUB_CLIENT_ID` | Optional | Enables live **Continue with GitHub** OAuth on `/login` |
 | `GITHUB_CLIENT_SECRET` | Optional | Paired OAuth app secret (callback: `/api/auth/callback`) |
-| `AUTH_SECRET` | Optional* | Long random string used to HMAC-sign `HttpOnly` session cookies (*recommended in production*) |
-| `NEXT_PUBLIC_SITE_URL` | Optional | Canonical origin for `metadataBase` and `/api/og` social previews |
+| `AUTH_SECRET` | Required for OAuth | Independent random secret for session lookup keys |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Required for production OAuth | Shared sessions, OAuth state and quotas |
+| `NEXT_PUBLIC_SITE_URL` | Required for production OAuth | Canonical HTTPS origin without a trailing slash |
 
 ---
 
@@ -153,7 +156,8 @@ npm run build    # Production build + full TypeScript check
 | `GET /api/probe?url=https://…` | SSRF-guarded latency, payload & security-header probe |
 | `GET /api/og?title=…&stat=…&theme=…` | Dynamic `1200×630` SVG Open Graph preview card |
 | `GET /api/badge/[owner]/[repo]?metric=grade\|bus\|pulse&theme=horizon\|paper` | Live embeddable `README.md` SVG badge |
-| `GET /api/auth/github` · `/callback` · `/logout` | CSRF-protected GitHub OAuth flow |
+| `GET /api/auth/github` · `GET /api/auth/callback` · `POST /api/auth/logout` | GitHub OAuth with PKCE and server sessions |
+| `GET /api/status` · `GET /api/auth/sessions` · `POST /api/auth/sessions` | Service configuration and account controls |
 
 ---
 
@@ -164,23 +168,13 @@ See the live [`/privacy`](http://localhost:3000/privacy) page for full methodolo
 - **Client-only parsing:** Pasted diffs and crash logs never leave the browser.
 - **Secret redaction:** Matched credentials (`sk-…`, `AKIA…`, `ghp_…`, `AIza…`) are automatically masked in evidence cards, Markdown exports, and SARIF output.
 - **SSRF protection:** `/api/probe` resolves DNS and blocks loopback, RFC1918 private networks, link-local / cloud metadata IPs, and non-HTTP(S) protocols; reads cap at 512 KB with an 8 s timeout.
-- **Rate limiting:** Sliding-window per-IP limiter (`429` + `Retry-After`) protects `/api/probe` and `/api/github/*`.
-- **Self-hardened headers:** `next.config.ts` ships strict `HSTS`, `CSP`, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
-- **Minimal OAuth scope:** Requests `read:user` only, stored in an HMAC-signed `HttpOnly`, `SameSite=Lax` cookie expiring in 7 days.
-
----
+- Quotas cover data pages, badges, authentication, social previews and API requests. Redis shares limits between instances when configured.
+- Browser cookies hold opaque session identifiers. Sessions expire after one idle day or seven days in total. Logout requires a same-origin POST.
+- Use **Preferences** to pause investigation history or clear local snapshots. Pasted reports should be checked before sharing.
 
 ## Deployment
 
-Wildgate builds cleanly with zero database dependency and deploys in one click to **Vercel**:
-
-1. Import `https://github.com/Aryanlohri/Wildgate`.
-2. Add optional `GITHUB_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `AUTH_SECRET`, and `NEXT_PUBLIC_SITE_URL` environment variables.
-3. Set your GitHub OAuth App callback URL to `https://<your-domain>/api/auth/callback`.
-
-> **Note:** API caching and per-IP rate limiting currently use in-memory maps (ideal for single-instance/local or light serverless use). For heavy multi-region traffic, swap `lib/rateLimit.ts` and the cache in `lib/github.ts` for Upstash Redis.
-
----
+Read the [operations guide](docs/operations.md) and [implementation checklist](docs/upgrade-checklist.md). Explorer Mode can run as one process. Production sign-in requires a trusted origin, a separate secret and an Upstash Redis store. Configure the firewall and monitoring at your provider before public rollout.
 
 ## Project Structure
 
@@ -202,5 +196,5 @@ app/
   api/                      # Auth, GitHub proxy, SSRF probe, /api/og, /api/badge
 components/                 # Moon, LandingReveal, SiteHeader, ToneContext, module views
 lib/                        # router, github, diffScan, logParse, rateLimit, auth, history, sound
-tests/                      # Zero-dependency node:test suite
+tests/                      # Node unit tests and Playwright browser checks
 ```
