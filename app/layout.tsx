@@ -1,4 +1,6 @@
 import './globals.css';
+import { Experience } from '@/components/Experience';
+import './experience.css';
 import { DM_Sans, Instrument_Serif, IBM_Plex_Mono } from 'next/font/google';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ToneProvider } from '@/components/ToneContext';
@@ -49,6 +51,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <ToneProvider>
           <SiteHeader />
+          <Experience />
           {children}
         </ToneProvider>
       </body>

@@ -25,11 +25,11 @@ export function SiteHeader() {
   const isHome = pathname === '/';
 
   useEffect(() => {
-    setSoundOn(isSoundEnabled());
+    const sync=()=>setSoundOn(isSoundEnabled());sync();window.addEventListener('wg-sound',sync);
     const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {window.removeEventListener('scroll', onScroll);window.removeEventListener('wg-sound',sync)};
   }, []);
 
   // Fluid sliding active pill indicator inside the floating nav dock
@@ -58,7 +58,7 @@ export function SiteHeader() {
     <>
       <div className={`wg-nav-shell${isHome && !scrolled ? ' is-top-home' : ''}${scrolled ? ' is-scrolled' : ''}`}>
         <header className="wg-nav-dock">
-          <Link
+          <Link prefetch={false}
             href="/"
             className="wg-nav__brand"
             onClick={() => playTick(520, 0.03, 0.02)}
@@ -70,7 +70,7 @@ export function SiteHeader() {
           <nav ref={navRef} className="wg-nav-pills" aria-label="Primary">
             <span ref={pillRef} className="wg-nav-pill-slider" aria-hidden="true" />
             {NAV.map((item) => (
-              <Link
+              <Link prefetch={false}
                 key={item.match}
                 href={item.href}
                 onClick={() => playTick(620, 0.03, 0.02)}
@@ -119,7 +119,7 @@ export function SiteHeader() {
               <span className="wg-kbd">⌘K</span>
             </button>
 
-            <Link href="/login" className="wg-btn wg-btn--sm wg-btn--primary wg-nav-signin">
+            <Link prefetch={false} href="/login" className="wg-btn wg-btn--sm wg-btn--primary wg-nav-signin">
               Sign in
             </Link>
           </div>
@@ -127,19 +127,19 @@ export function SiteHeader() {
       </div>
 
       <nav className="wg-mobile-dock" aria-label="Mobile navigation">
-        <Link href="/" className={`wg-mobile-dock__item${pathname === '/' ? ' is-active' : ''}`}>
+        <Link prefetch={false} href="/" className={`wg-mobile-dock__item${pathname === '/' ? ' is-active' : ''}`}>
           Home
         </Link>
-        <Link href="/dashboard" className={`wg-mobile-dock__item${pathname.startsWith('/dashboard') ? ' is-active' : ''}`}>
+        <Link prefetch={false} href="/dashboard" className={`wg-mobile-dock__item${pathname.startsWith('/dashboard') ? ' is-active' : ''}`}>
           Dash
         </Link>
-        <Link href="/night-watch/torvalds" className={`wg-mobile-dock__item${pathname.startsWith('/night-watch') ? ' is-active' : ''}`}>
+        <Link prefetch={false} href="/night-watch/torvalds" className={`wg-mobile-dock__item${pathname.startsWith('/night-watch') ? ' is-active' : ''}`}>
           Watch
         </Link>
-        <Link href="/dark-matter" className={`wg-mobile-dock__item${pathname.startsWith('/dark-matter') ? ' is-active' : ''}`}>
+        <Link prefetch={false} href="/dark-matter" className={`wg-mobile-dock__item${pathname.startsWith('/dark-matter') ? ' is-active' : ''}`}>
           Probe
         </Link>
-        <Link href="/arena" className={`wg-mobile-dock__item${pathname.startsWith('/arena') ? ' is-active' : ''}`}>
+        <Link prefetch={false} href="/arena" className={`wg-mobile-dock__item${pathname.startsWith('/arena') ? ' is-active' : ''}`}>
           Arena
         </Link>
       </nav>

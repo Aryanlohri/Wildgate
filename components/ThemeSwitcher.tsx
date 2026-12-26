@@ -44,12 +44,12 @@ export function ThemeSwitcher() {
       startViewTransition?: (cb: () => void) => { ready: Promise<void> };
     };
 
-    if (!doc.startViewTransition || reduced) {
+    if (!doc.startViewTransition || reduced || document.documentElement.dataset.motion==='reduce') {
       commit();
       return;
     }
 
-    // Award-winning circular eclipse reveal radiating straight from the click origin
+
     const rect = e.currentTarget.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;

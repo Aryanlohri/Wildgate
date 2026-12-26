@@ -148,6 +148,10 @@ function buildSphereSamples(totalPoints: number): SamplePoint[] {
   return pts;
 }
 
+// Geometry is deterministic. Keep one immutable mesh per resolution across views.
+const sphereSamples = new Map<number, readonly SamplePoint[]>();
+const craters = buildCraters();
+
 const LIGHT: Vec3 = normalize(-0.62, 0.36, 0.7);
 
 type MoonThemeName = 'eclipse' | 'paper';
@@ -232,9 +236,11 @@ export type MoonProps = {
   /** Subtle phosphor surge when a critical event triggers. */
   alert?: boolean;
   /** Smoothly shift the directional light source toward the cursor like a moving sun. */
+  paused?:boolean;
   pointerLight?: boolean;
   /** Play a subtle 1.1s radial stipple assembly animation on mount. */
   introAssemble?: boolean;
+  onReady?: () => void;
   /** Optional 0..1 progress arc painted along the orbital ring (timers, countdowns, races). */
   progress?: number;
   /** Optional second satellite progress 0..1 (for Speed Duel / Orbit War). */
@@ -272,8 +278,10 @@ export function Moon({
   variant = 'hero',
   showStars = false,
   alert = false,
+  paused=false,
   pointerLight = false,
   introAssemble = false,
+  onReady,
   progress,
   progressB,
   markers,
@@ -287,6 +295,7 @@ export function Moon({
   const progressRef = useRef(progress);
   const progressBRef = useRef(progressB);
   const markersRef = useRef(markers);
+  const invalidate=useRef<()=>void>(()=>{});
   const [dragging, setDragging] = useState(false);
   const [hoverTip, setHoverTip] = useState<{ label: string; x: number; y: number } | null>(null);
 
@@ -303,8 +312,8 @@ export function Moon({
   }, [progressB]);
 
   useEffect(() => {
-    markersRef.current = markers;
-  }, [markers]);
+    markersRef.current = markers;invalidate.current();
+  }, [markers,progress,progressB,alert]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -312,13 +321,19 @@ export function Moon({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const craters = buildCraters();
+    let notified = false;
     const totalSamples = variant === 'hero' ? 24000 : 6200;
-    const samples = buildSphereSamples(totalSamples);
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const samples = sphereSamples.get(totalSamples) ?? buildSphereSamples(totalSamples);
+    sphereSamples.set(totalSamples, samples);
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const reduce=()=>paused||motion.matches||document.documentElement.dataset.motion==='reduce';
+    let reducedMotion=reduce(),visible=false;
+    function redraw(){
+      reducedMotion=reduce();cancelAnimationFrame(rafId);
+      if(visible)rafId=requestAnimationFrame(render);
+    }
 
+    invalidate.current=()=>{if(reducedMotion)redraw()};
     let yaw = -0.08;
     let pitch = 0.06;
     let velYaw = 0;
@@ -350,11 +365,11 @@ export function Moon({
     };
     let activeTheme: MoonThemeName = readTheme();
     const themeObserver = new MutationObserver(() => {
-      activeTheme = readTheme();
+      activeTheme = readTheme();redraw();
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme'],
+      attributeFilter: ['data-theme','data-motion'],
     });
 
     const rotCraterX = new Float32Array(craters.length);
@@ -364,11 +379,14 @@ export function Moon({
 
     function resize() {
       if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
+      // The intro scales in from a tiny seed. Size the buffer before transforms
+      // so the growing moon stays sharp until the last frame.
+      const { clientWidth, clientHeight } = canvas;
+      if (!clientWidth || !clientHeight) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
+      canvas.width = Math.round(clientWidth * dpr);
+      canvas.height = Math.round(clientHeight * dpr);
+      redraw();
     }
 
     resize();
@@ -592,7 +610,8 @@ export function Moon({
 
       const rx = R * 1.56;
       const ry = R * 0.45;
-      const tilt = -0.32;
+      const phase=variant==='hero'&&!reducedMotion?Math.min(1,scrollY/Math.max(400,innerHeight*.75)):0;
+      const tilt = -0.32+phase*.38;
       const tiltCos = Math.cos(tilt);
       const tiltSin = Math.sin(tilt);
 
@@ -660,7 +679,7 @@ export function Moon({
       const lLen = Math.hypot(curLx, curLy, curLz) || 1;
       const lx = curLx / lLen;
       const ly = curLy / lLen;
-      const lz = curLz / lLen;
+      const lz = curLz / lLen-phase*1.25;
 
       // Smooth 1.15s radial stipple assembly on mount (skipped for reduced motion)
       const introProgress =
@@ -792,6 +811,11 @@ export function Moon({
       }
       drawOrbitMarkers(cx, cy, rx, ry, tiltCos, tiltSin, true, dpr);
 
+      if (!notified && introProgress === 1) {
+        notified = true;
+        onReady?.();
+      }
+
       if (!reducedMotion || Math.abs(velYaw) > 0.002 || Math.abs(velPitch) > 0.002 || isDragging) {
         rafId = requestAnimationFrame(render);
       }
@@ -883,9 +907,11 @@ export function Moon({
       window.addEventListener('pointercancel', onPointerUp);
     }
 
-    rafId = requestAnimationFrame(render);
-
+    const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;redraw()});
+    observer.observe(canvas);
+    motion.addEventListener('change',redraw);
     return () => {
+      invalidate.current=()=>{};observer.disconnect();motion.removeEventListener('change',redraw);
       cancelAnimationFrame(rafId);
       ro.disconnect();
       themeObserver.disconnect();
@@ -900,7 +926,7 @@ export function Moon({
         window.removeEventListener('pointercancel', onPointerUp);
       }
     };
-  }, [variant, interactive, pointerLight, introAssemble]);
+  }, [variant, interactive, pointerLight, introAssemble, paused, onReady]);
 
   const rootClass = [
     'wl-moon',

@@ -1,185 +1,154 @@
 'use client';
-
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { detectIntent, MODULES } from '@/lib/router';
-import { readHistory, type HistoryEntry } from '@/lib/history';
+import { validPair } from '@/lib/validation';
+import { readHistory } from '@/lib/history';
 import { useTone } from './ToneContext';
-
+import { Glyph, Modal } from './Instruments';
+type Choice = { name: string; href: string; info: string; number?: string; key?: string };
 export function CommandPalette({
   open,
   onOpenChange,
 }: {
   open: boolean;
-  onOpenChange: (next: boolean) => void;
+  onOpenChange: (v: boolean) => void;
 }) {
-  const router = useRouter();
-  const { tone, toggleTone } = useTone();
-  const [q, setQ] = useState('');
-  const [idx, setIdx] = useState(0);
-  const [recents, setRecents] = useState<HistoryEntry[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    const listener = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        onOpenChange(!open);
-      } else if (e.key === 'Escape' && open) {
-        onOpenChange(false);
+        if (open || !document.querySelector('dialog[open]')) onOpenChange(!open);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
   }, [open, onOpenChange]);
-
-  useEffect(() => {
-    if (open) {
-      setQ('');
-      setIdx(0);
-      setRecents(readHistory().slice(0, 4));
-      setTimeout(() => inputRef.current?.focus(), 20);
-    }
-  }, [open]);
-
-  const intent = useMemo(() => (q.trim() ? detectIntent(q) : null), [q]);
-
-  const matches = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    if (!term) return MODULES;
-    return MODULES.filter(
-      (m) =>
-        m.name.toLowerCase().includes(term) ||
-        m.wing.toLowerCase().includes(term) ||
-        m.tagline.toLowerCase().includes(term) ||
-        m.keywords.some((k) => k.includes(term)),
-    );
-  }, [q]);
-
-  const go = (href: string, storageKey?: 'wg:raw-diff' | 'wg:raw-log', raw?: string) => {
-    if (storageKey && raw) {
+  return open ? <Picker close={() => onOpenChange(false)} /> : null;
+}
+function Picker({ close }: { close: () => void }) {
+  const { tone, toggleTone } = useTone();
+  const [q, set] = useState(''),
+    [idx, select] = useState(0);
+  const router = useRouter();
+  const ref = useRef<HTMLDivElement>(null);
+  const [saved] = useState<Choice[]>(() => {
+    const rows = readHistory()
+      .slice(0, 4)
+      .map((h) => ({ name: h.label, info: h.metric || 'Recent investigation', href: h.href }));
+    try {
+      const pins: string[] = JSON.parse(localStorage.getItem('wg:watchlist') || '[]');
+      rows.push(
+        ...pins
+          .filter(validPair)
+          .slice(0, 8)
+          .map((name) => ({ name, href: '/repo/' + name, info: 'Pinned repository' })),
+      );
+    } catch {}
+    return rows;
+  });
+  const term = q.trim().toLowerCase(),
+    intent = detectIntent(q);
+  const options: Choice[] = [
+    ...saved.filter((s) => s.name.toLowerCase().includes(term)),
+    ...MODULES.filter((m) =>
+      [m.name, m.wing, m.tagline, ...m.keywords].some((x) => x.toLowerCase().includes(term)),
+    ).map((m) => ({ name: m.name, number: m.number, info: m.tagline, href: m.href })),
+  ];
+  if (intent) {
+    const direct = { name: intent.label, info: intent.hint, href: intent.href, key: intent.storageKey };
+    if (options.length && !intent.storageKey) options.push(direct);
+    else options.unshift(direct);
+  }
+  const active = options[idx];
+  function go(item: Choice) {
+    if (item.key) {
       try {
-        sessionStorage.setItem(storageKey, raw);
+        sessionStorage.setItem(item.key, q);
       } catch {
-        // Ignore storage errors
+        return;
       }
     }
-    onOpenChange(false);
-    router.push(href);
-  };
-
-  if (!open) return null;
-
+    close();
+    router.push(item.href);
+  }
+  useEffect(() => {
+    ref.current?.children[idx]?.scrollIntoView({ block: 'nearest' });
+  }, [idx]);
   return (
-    <div
-      className="wg-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Vesper Command Palette"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onOpenChange(false);
-      }}
-    >
-      <div className="wg-cmd">
-        <input
-          ref={inputRef}
-          className="wg-cmd__input"
-          placeholder="Type a module, GitHub user, owner/repo, URL, or user vs user..."
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setIdx(0);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              setIdx((v) => Math.min(matches.length - 1, v + 1));
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              setIdx((v) => Math.max(0, v - 1));
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              if (intent && matches.length === 0) {
-                go(intent.href, intent.storageKey, q);
-              } else if (matches[idx]) {
-                go(matches[idx].href);
-              } else if (intent) {
-                go(intent.href, intent.storageKey, q);
-              }
-            }
-          }}
-        />
-        <div className="wg-cmd__list">
-          {!q.trim() && recents.length > 0 && (
-            <div style={{ padding: '6px 12px 4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: '0.64rem', letterSpacing: '0.14em', color: 'var(--text-quiet)', textTransform: 'uppercase' }}>
-                Recent Investigations
-              </span>
+    <Modal wide label="Jump to an instrument" close={close}>
+      <input
+        autoFocus
+        aria-label="Search instruments"
+        className="wg-cmd__input"
+        placeholder="Search or paste a GitHub target, URL, diff or log"
+        value={q}
+        onChange={(e) => {
+          set(e.target.value);
+          select(0);
+        }}
+        onPaste={(e) => {
+          const text = e.clipboardData.getData('text');
+          if (detectIntent(text)?.storageKey) {
+            e.preventDefault();
+            set(text);
+            select(0);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && active) go(active);
+          if (['ArrowUp', 'ArrowDown'].includes(e.key) && options.length) {
+            e.preventDefault();
+            select((idx + (e.key === 'ArrowUp' ? -1 : 1) + options.length) % options.length);
+          }
+        }}
+      />
+      <div className="obs-results">
+        <div ref={ref} className="wg-cmd__list">
+          {options.map((item, i) => {
+            const pos = item.name.toLowerCase().indexOf(term);
+            return (
               <button
-                type="button"
-                className="wg-btn wg-btn--sm wg-btn--ghost"
-                style={{ height: 22, padding: '0 8px', fontSize: '0.68rem' }}
-                onClick={toggleTone}
-              >
-                Tone: {tone === 'executive' ? 'Executive' : 'Dry Wit'}
-              </button>
-            </div>
-          )}
-          {!q.trim() &&
-            recents.map((r) => (
-              <button
-                key={r.id}
-                type="button"
                 className="wg-cmd__item"
-                onClick={() => go(r.href)}
+                key={i}
+                aria-current={i === idx}
+                onClick={() => go(item)}
+                onFocus={() => select(i)}
+                onPointerMove={() => {
+                  if (idx !== i) select(i);
+                }}
               >
-                <div>
-                  <div style={{ fontWeight: 500, fontSize: '0.86rem' }}>{r.label}</div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>
-                    {r.metric ?? r.kind}
-                  </div>
-                </div>
-                <span className="wg-badge">{r.kind}</span>
+                <span>
+                  {term && pos >= 0 ? (
+                    <>
+                      {item.name.slice(0, pos)}
+                      <mark>{item.name.slice(pos, pos + term.length)}</mark>
+                      {item.name.slice(pos + term.length)}
+                    </>
+                  ) : (
+                    item.name
+                  )}
+                </span>
+                <small>{item.number || '↗'}</small>
               </button>
-            ))}
-
-          {intent && (
-            <button
-              type="button"
-              className="wg-cmd__item wg-cmd__item--active"
-              onClick={() => go(intent.href, intent.storageKey, q)}
-            >
-              <div>
-                <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#cfeaff' }}>
-                  Route to {intent.label}
-                </div>
-                <div style={{ fontSize: '0.76rem', color: '#9297a0' }}>{intent.hint}</div>
-              </div>
-              <span className="wg-kbd">↵</span>
+            );
+          })}
+          {!active && <p>No matching instruments</p>}
+        </div>
+        <section>
+          {active?.number && <Glyph number={active.number} />}
+          <h2>{active?.name}</h2>
+          <p>{active?.info}</p>
+          {active && (
+            <button className="wg-btn" onClick={() => go(active)}>
+              Open ↵
             </button>
           )}
-
-          {matches.map((m, i) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`wg-cmd__item${!intent && i === idx ? ' wg-cmd__item--active' : ''}`}
-              onClick={() => go(m.href)}
-            >
-              <div>
-                <div style={{ fontWeight: 500, fontSize: '0.88rem' }}>
-                  <span style={{ color: '#9297a0', fontFamily: 'var(--mono)', marginRight: 8 }}>
-                    {m.number}
-                  </span>
-                  {m.name}
-                </div>
-                <div style={{ fontSize: '0.76rem', color: '#9297a0' }}>{m.tagline}</div>
-              </div>
-              <span className={`wg-badge wg-badge--${m.accent}`}>{m.wing}</span>
-            </button>
-          ))}
-        </div>
+        </section>
       </div>
-    </div>
+      <button className="wg-btn wg-btn--sm" onClick={toggleTone}>
+        Voice · {tone === 'wit' ? 'Dry Wit' : 'Executive'}
+      </button>
+    </Modal>
   );
 }

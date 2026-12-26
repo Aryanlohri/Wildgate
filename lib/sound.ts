@@ -16,6 +16,7 @@ export function isSoundEnabled(): boolean {
 export function setSoundEnabled(on: boolean) {
   try {
     localStorage.setItem(STORAGE_KEY, on ? 'on' : 'off');
+    window.dispatchEvent(new Event('wg-sound'));
   } catch {
     // Ignore storage error
   }
