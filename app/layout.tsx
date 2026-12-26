@@ -1,4 +1,5 @@
 import './globals.css';
+import { SiteFooter } from '@/components/SiteFooter';
 import { Experience } from '@/components/Experience';
 import './experience.css';
 
@@ -82,6 +83,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <SiteHeader />
           <Experience />
           {children}
+          <SiteFooter />
         </ToneProvider>
       </body>
     </html>

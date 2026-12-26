@@ -26,17 +26,17 @@ export default function PrivacyPage() {
           or stack traces pasted into <strong>Blackbox</strong> are parsed exclusively inside your
           browser. They are never transmitted to Vesper servers or stored remotely. Matched secret
           patterns (e.g. <code>sk-…</code>, <code>AKIA…</code>, <code>ghp_…</code>) are
-          automatically redacted in rendered evidence, Markdown exports, and SARIF reports.
+          automatically redacted in rendered evidence, Markdown exports, and SARIF reports. Check exports before sharing. Private mode stops new investigation history and snapshots. URLs may still appear in your browser history.
         </p>
       </section>
 
       <section className="wg-panel">
-        <h2 className="wg-panel__title">2. GitHub OAuth &amp; Session Cookies</h2>
+        <h2 id="security" className="wg-panel__title">2. GitHub OAuth &amp; Session Cookies</h2>
         <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
           Sign-in uses standard CSRF-protected GitHub OAuth with the minimal read-only{' '}
-          <code>read:user</code> scope. Sessions are stored in an HMAC-SHA256 signed{' '}
-          <code>HttpOnly</code> cookie with <code>SameSite=Lax</code> and expire after 7 days.
-          Signing out clears the cookie immediately.
+          <code>read:user</code> scope. PKCE protects the authorization code. GitHub tokens stay on the server.
+          An opaque HttpOnly cookie identifies a session. Sign out to revoke it, or use account security to disconnect GitHub.
+          Sessions expire after 24 hours of inactivity or seven days in total.
         </p>
       </section>
 
@@ -46,12 +46,12 @@ export default function PrivacyPage() {
           <code>/api/probe</code> only accepts <code>http://</code> and <code>https://</code> public
           hosts. Loopback (<code>127.0.0.1</code>, <code>::1</code>), RFC1918 private networks,
           link-local cloud metadata ranges, and internal domains are blocked after DNS resolution.
-          Responses are capped at 512 KB and time out after 8 seconds.
+          Redirects are checked individually. Responses are capped at 512 KB and time out after 8 seconds.
         </p>
       </section>
 
       <section className="wg-panel">
-        <h2 className="wg-panel__title">4. Scoring Methodology &amp; Sample Windows</h2>
+        <h2 id="method" className="wg-panel__title">4. Scoring Methodology &amp; Sample Windows</h2>
         <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.65, color: 'var(--text-secondary)' }}>
           Repository Readiness Grades (<code>S</code>–<code>F</code>) combine four transparent
           weights: <strong>Pulse Freshness (35%)</strong>,{' '}
