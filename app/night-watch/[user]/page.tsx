@@ -1,3 +1,5 @@
+import {Failure} from '@/components/Failure';
+import {notFound} from 'next/navigation';
 import type { Metadata } from 'next';
 import { getNightWatch, GitHubError } from '@/lib/github';
 import { NightWatchView } from '@/components/NightWatchView';
@@ -30,8 +32,7 @@ export default async function NightWatchPage({
     const data = await getNightWatch(user);
     return <NightWatchView initialUser={user} data={data} error={null} />;
   } catch (err) {
-    const msg =
-      err instanceof GitHubError ? err.message : 'Unable to reach GitHub right now.';
-    return <NightWatchView initialUser={user} data={null} error={msg} />;
+    if(err instanceof GitHubError&&err.status===404)notFound();
+    return <Failure code={err instanceof GitHubError?err.status:502}/>;
   }
 }

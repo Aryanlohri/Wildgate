@@ -1,3 +1,5 @@
+import {Failure} from '@/components/Failure';
+import {notFound} from 'next/navigation';
 import type { Metadata } from 'next';
 import { getRepoForensics, GitHubError } from '@/lib/github';
 import { RepoForensicsView } from '@/components/RepoForensicsView';
@@ -40,8 +42,7 @@ export default async function RepoPage({
     const data = await getRepoForensics(owner, repo);
     return <RepoForensicsView initialTab={tab} initialSlug={slug} data={data} error={null} />;
   } catch (err) {
-    const msg =
-      err instanceof GitHubError ? err.message : 'Unable to reach GitHub right now.';
-    return <RepoForensicsView initialTab={tab} initialSlug={slug} data={null} error={msg} />;
+    if(err instanceof GitHubError&&err.status===404)notFound();
+    return <Failure code={err instanceof GitHubError?err.status:502}/>;
   }
 }

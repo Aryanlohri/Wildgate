@@ -1,3 +1,6 @@
+import {Failure} from '@/components/Failure';
+import {validOwner} from '@/lib/validation';
+import {notFound} from 'next/navigation';
 import { ghFetch, GitHubError } from '@/lib/github';
 import { OrgMatrixView, type OrgRepoRow } from '@/components/OrgMatrixView';
 
@@ -9,10 +12,11 @@ export default async function OrgPage({
   params: Promise<{ name: string }>;
 }) {
   const { name } = await params;
+  if(!validOwner(name.replace(/^@/, "")))notFound();
   const safe = encodeURIComponent(name.replace(/^@/, ''));
   try {
-    const rawRepos = await ghFetch<any[]>(`/orgs/${safe}/repos?sort=pushed&per_page=30`).catch(() =>
-      ghFetch<any[]>(`/users/${safe}/repos?sort=pushed&per_page=30`),
+    const rawRepos = await ghFetch<any[]>(`/orgs/${safe}/repos?type=public&sort=pushed&per_page=30`).catch(() =>
+      ghFetch<any[]>(`/users/${safe}/repos?type=public&sort=pushed&per_page=30`),
     );
     const rows: OrgRepoRow[] = (Array.isArray(rawRepos) ? rawRepos : []).map((r) => {
       const daysSincePush = Math.max(
@@ -43,7 +47,7 @@ export default async function OrgPage({
     });
     return <OrgMatrixView org={name} rows={rows} error={null} />;
   } catch (err) {
-    const msg = err instanceof GitHubError ? err.message : 'Unable to audit organization right now.';
-    return <OrgMatrixView org={name} rows={[]} error={msg} />;
+    if(err instanceof GitHubError&&err.status===404)notFound();
+    return <Failure code={err instanceof GitHubError?err.status:502}/>;
   }
 }
