@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   try {
     await publicRepo(owner, repo);
     const diff = await ghFetchText(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/${num}`,
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/${Number(num)}`,
       'application/vnd.github.v3.diff',
     );
     return Response.json({ pr: `${owner}/${repo}#${num}`, diff: diff.slice(0, 400_000) });

@@ -63,7 +63,11 @@ export function DashboardView({
   useEffect(() => {
     try {
       const savedWatch = JSON.parse(localStorage.getItem('wg:watchlist') || '[]');
-      if (Array.isArray(savedWatch)) setWatchlist(savedWatch.slice(0, 8));
+      if (Array.isArray(savedWatch)) {
+        setWatchlist(
+          savedWatch.filter((w): w is string => typeof w === 'string' && validPair(w)).slice(0, 8),
+        );
+      }
     } catch {
       // Ignore storage failure
     }
@@ -264,9 +268,11 @@ export function DashboardView({
 
         {watchlist.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {watchlist.map((w) => (
+            {watchlist.map((w) => {
+              const [owner, repo] = w.split('/');
+              return (
               <span key={w} className="wg-chip">
-                <Link prefetch={false} href={`/repo/${w}`}>{w}</Link>
+                <Link prefetch={false} href={`/repo/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`}>{w}</Link>
                 <button
                   type="button"
                   onClick={() => removeWatch(w)}
@@ -276,7 +282,8 @@ export function DashboardView({
                   ×
                 </button>
               </span>
-            ))}
+              );
+            })}
           </div>
         )}
 

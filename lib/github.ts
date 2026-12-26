@@ -107,7 +107,10 @@ async function load<T>(path: string): Promise<T> {
   return data;
 }
 
-export async function ghFetchText(url: string, accept: string): Promise<string> {
+export async function ghFetchText(path: string, accept: string): Promise<string> {
+  if (!path.startsWith('/') || path.startsWith('//') || suspended('github')) {
+    throw new GitHubError(503, 'Unavailable.');
+  }
   const headers: Record<string, string> = {
     Accept: accept,
     'User-Agent': 'Vesper-Observatory',
@@ -116,12 +119,16 @@ export async function ghFetchText(url: string, accept: string): Promise<string> 
   if (process.env.GITHUB_TOKEN) {
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
-  if(new URL(url).origin!=='https://api.github.com'||suspended('github'))throw new GitHubError(503,'Unavailable.');
-  const res = await fetch(url, { headers, cache: 'no-store',redirect:'error', signal:AbortSignal.timeout(6500) });
+  const res = await fetch(`https://api.github.com${path}`, {
+    headers,
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(6500),
+  });
   if (!res.ok) {
     throw new GitHubError(res.status, `Failed to fetch PR diff (HTTP ${res.status}).`);
   }
-  return boundedText(res,800000);
+  return boundedText(res, 800000);
 }
 
 export type NightWatchReport = {

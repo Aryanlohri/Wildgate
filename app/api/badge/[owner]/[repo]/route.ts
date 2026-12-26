@@ -1,7 +1,12 @@
 import { getRepoForensics } from '@/lib/github';
 
 function esc(s: string) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export async function GET(req: Request, context: { params: Promise<{ owner: string; repo: string }> }) {
