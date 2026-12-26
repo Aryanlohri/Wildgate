@@ -2,6 +2,9 @@ import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 
 const baseURL = 'http://127.0.0.1:' + (process.env.PORT || 3421);
+// Hold only one required face. Blocking every font can occupy all HTTP/1.1
+// connections before Chromium requests the scripts that hydrate the intro.
+const italicFont = /\/instrument[_-]serif[_-]latin[_-]400[_-]italic[^/]*\.woff2(?:\?.*)?$/i;
 const browser = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome' });
 try {
   const page = await browser.newPage({ baseURL, viewport: { width: 1100, height: 780 } });
@@ -14,22 +17,28 @@ try {
   const animation = () => title.evaluate((el) => getComputedStyle(el).animationPlayState);
   const gone = () => intro.waitFor({ state: 'detached' });
 
-  // Leave fonts pending until the hero has rendered its final assembly frame.
+  // Wait for the moon and the other three faces while the italic face is pending.
   let release;
   const gate = new Promise((resolve) => {
     release = resolve;
   });
-  await page.route('**/*.woff2*', async (route) => {
+  await page.route(italicFont, async (route) => {
     await gate;
     await route.continue();
   });
+  const requested = page.waitForRequest(italicFont);
   const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
   const preloads = await page.locator('link[rel=preload][as=font]').count();
   const hints = (response.headers().link || '').match(/as="?font/g) || [];
   assert.ok(Math.max(preloads, hints.length) >= 2, 'Both display faces have a preload hint');
-  await progress.filter({ hasText: '20%' }).waitFor();
-  assert.equal(await animation(), 'paused');
-  release();
+  try {
+    await requested;
+    await progress.filter({ hasText: /^80%$/ }).waitFor();
+    assert.equal(await animation(), 'paused');
+    assert.equal(await page.locator('.wg-intro__status').textContent(), 'Loading typefaces');
+  } finally {
+    release();
+  }
   await progress.filter({ hasText: '100%' }).waitFor();
   await gone();
   assert.equal(await animation(), 'running');
@@ -88,9 +97,9 @@ try {
 
   // A stalled font server must never trap someone on the loading screen.
   const stalled = await browser.newPage({ baseURL });
-  await stalled.route('**/*.woff2*', () => {});
+  await stalled.route(italicFont, () => {});
   await stalled.goto('/', { waitUntil: 'domcontentloaded' });
-  await stalled.locator('.wg-intro').waitFor();
+  await stalled.locator('.wg-intro__meta span:last-child').filter({ hasText: /^80%$/ }).waitFor();
   await stalled.locator('.wg-intro').waitFor({ state: 'detached', timeout: 7000 });
   await stalled.close();
 
