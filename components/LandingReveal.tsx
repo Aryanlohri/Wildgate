@@ -1,104 +1,116 @@
 'use client';
 
+import { Moon } from './Moon';
 import { useEffect, useState } from 'react';
 
 const SEEN_KEY = 'wg:intro-seen-v2';
+const MAX_WAIT = 3600;
+const faces = [
+  '400 1em var(--font-display)',
+  'italic 400 1em var(--font-display)',
+  '400 1em "DM Sans"',
+  '400 1em "IBM Plex Mono"',
+];
 
-function statusForPct(pct: number): string {
-  if (pct < 38) return 'Calibrating horizon';
-  if (pct < 78) return 'Aligning orbital lens';
-  if (pct < 98) return 'Focusing corona';
-  return 'Ready for orbit';
+function finish() {
+  document.documentElement.dataset.intro = 'seen';
+  try {
+    sessionStorage.setItem(SEEN_KEY, '1');
+  } catch {
+    // The in-memory flag also covers client navigation with storage disabled.
+  }
 }
 
-export function LandingReveal() {
-  const [phase, setPhase] = useState<'loading' | 'hold' | 'opening' | 'done'>('loading');
-  const [pct, setPct] = useState(0);
+export function LandingReveal({ heroReady }: { heroReady: boolean }) {
+  const [phase, setPhase] = useState<'loading' | 'opening' | 'done'>('loading');
+  const [fonts, setFonts] = useState(0);
+  const [expired, setExpired] = useState(false);
+  const ready = heroReady && fonts === faces.length;
+
+  const done = phase === 'done';
+
+  function skip() {
+    finish();
+    setPhase('done');
+  }
 
   useEffect(() => {
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let alreadySeen = false;
-    try {
-      alreadySeen = sessionStorage.getItem(SEEN_KEY) === '1';
-    } catch {
-      // Ignore storage error
-    }
-
-    if (reduced || alreadySeen) {
+    if (done) return;
+    const root = document.documentElement;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    if (
+      root.dataset.intro !== 'play' ||
+      motion.matches ||
+      root.dataset.motion === 'reduce' ||
+      location.hash
+    ) {
       setPhase('done');
       return;
     }
 
-    const start = performance.now();
-    const sweepDuration = 2150;
-    let rafId = 0;
-    let holdTimer: ReturnType<typeof setTimeout> | null = null;
-    let finishTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / sweepDuration);
-      // Graceful ease-in-out-cubic so the start feels deliberate and the finish settles calmly
-      const eased =
-        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      setPct(Math.round(eased * 100));
-
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        setPhase('hold');
-        holdTimer = setTimeout(() => {
-          setPhase('opening');
-          try {
-            sessionStorage.setItem(SEEN_KEY, '1');
-          } catch {
-            // Ignore
-          }
-          finishTimer = setTimeout(() => setPhase('done'), 1120);
-        }, 320);
-      }
+    let active = true;
+    const deadline = window.setTimeout(() => setExpired(true), MAX_WAIT);
+    const onKey = (e: KeyboardEvent) => {
+      if (['Escape', 'Enter', 'Tab', ' '].includes(e.key)) skip();
     };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('wheel', skip, { passive: true });
+    window.addEventListener('touchmove', skip, { passive: true });
+    motion.addEventListener('change', skip);
 
-    rafId = requestAnimationFrame(tick);
+    // Resolve the generated next/font family, including its fallback. A failed
+    // request settles its slot so the browser can continue with system fonts.
+    const serif = getComputedStyle(root).getPropertyValue('--font-display').trim();
+    for (const face of faces) {
+      document.fonts
+        .load(face.replace('var(--font-display)', serif))
+        .catch(() => [])
+        .then(() => {
+          if (active) setFonts((n) => n + 1);
+        });
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
-      if (holdTimer) clearTimeout(holdTimer);
-      if (finishTimer) clearTimeout(finishTimer);
+      active = false;
+      window.clearTimeout(deadline);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('wheel', skip);
+      window.removeEventListener('touchmove', skip);
+      motion.removeEventListener('change', skip);
     };
-  }, []);
+  }, [done]);
 
-  if (phase === 'done') return null;
+  useEffect(() => {
+    if (phase !== 'loading' || (!ready && !expired)) return;
+    // Let the arc join its satellite before crossfading to the assembled moon.
+    const timer = window.setTimeout(() => setPhase('opening'), expired ? 0 : 260);
+    return () => window.clearTimeout(timer);
+  }, [phase, ready, expired]);
 
-  const skip = () => {
-    if (phase === 'opening') return;
-    setPhase('opening');
-    try {
-      sessionStorage.setItem(SEEN_KEY, '1');
-    } catch {
-      // Ignore
-    }
-    setTimeout(() => setPhase('done'), 1050);
-  };
+  useEffect(() => {
+    if (phase !== 'opening') return;
+    const timer = window.setTimeout(skip, 560);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
-  // Compute live tracking satellite position riding the tip of the progress ring
+  if (done) return null;
+
+  const pct = Math.round((100 * (fonts + Number(heroReady))) / (faces.length + 1));
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
-  const angle = (pct / 100) * Math.PI * 2;
-  const satX = 72 + Math.cos(angle) * radius;
-  const satY = 72 + Math.sin(angle) * radius;
+  const status = ready
+    ? 'Ready for orbit'
+    : fonts < faces.length
+      ? 'Loading typefaces'
+      : 'Aligning orbital lens';
 
   return (
-    <div
-      className={`wg-intro${phase === 'hold' ? ' wg-intro--hold' : ''}${phase === 'opening' ? ' wg-intro--opening' : ''}`}
-      onClick={skip}
-      role="presentation"
-      aria-hidden="true"
-    >
+    <div className={`wg-intro wg-intro--${phase}`} onClick={skip}>
       <div className="wg-intro__ambient" />
 
       <div className="wg-intro__core">
-        <div className="wg-intro__orbit">
-          <svg viewBox="0 0 144 144" className="wg-intro__svg">
+        <div className="wg-intro__orbit" aria-hidden="true">
+          <svg viewBox="0 0 144 144" className={ready ? 'wg-intro__svg is-ready' : 'wg-intro__svg'}>
             {/* Outer delicate dashed meridian ring rotating softly */}
             <circle cx="72" cy="72" r="67" className="wg-intro__meridian" />
             {/* Crosshair tick marks */}
@@ -119,14 +131,24 @@ export function LandingReveal() {
               }}
             />
             {/* Glowing satellite riding the tip of the sweep */}
-            <circle cx={satX} cy={satY} r="2.8" className="wg-intro__sat" />
+            <circle
+              cx={72 + radius}
+              cy="72"
+              style={{ transform: 'rotate(' + pct * 3.6 + 'deg)' }}
+              r="2.8"
+              className="wg-intro__sat"
+            />
           </svg>
-          <span className="wg-intro__eclipse" />
+          <div className="obs-seed">
+            <Moon variant="full" interactive={false} introAssemble />
+          </div>
         </div>
 
         <div className="wg-intro__wordmark">Vesper</div>
 
-        <div className="wg-intro__status">{statusForPct(pct)}</div>
+        <div className="wg-intro__status" role="status">
+          {status}
+        </div>
 
         <div className="wg-intro__meta">
           <span>OBS-01</span>
@@ -134,7 +156,9 @@ export function LandingReveal() {
           <span>{String(pct).padStart(2, '0')}%</span>
         </div>
 
-        <div className="wg-intro__hint">Click anywhere to skip</div>
+        <button type="button" className="wg-intro__hint">
+          Click or press Esc to skip
+        </button>
       </div>
     </div>
   );

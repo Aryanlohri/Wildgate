@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { detectIntent, MODULES } from '@/lib/router';
 import { Moon, MoonStars } from './Moon';
-import { ThemeSwitcher } from './ThemeSwitcher';
+import {MapButton,Glyph,reduced} from './Instruments';
 import { LandingReveal } from './LandingReveal';
 
 const TICKER_TARGETS = [
@@ -110,6 +110,8 @@ function setSpotlight(e: React.MouseEvent<HTMLElement>) {
 
 export function LandingView({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
+  const [heroReady, setHeroReady] = useState(false);
+  const markHeroReady = useCallback(() => setHeroReady(true), []);
   const [activeId, setActiveId] = useState('github');
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickVal, setQuickVal] = useState('');
@@ -136,7 +138,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
     let rafId = 0;
     const update = () => {
       rafId = 0;
-      const y = window.scrollY;
+      const y = reduced()?0:window.scrollY;
       if (y > 40) setHideCue(true);
       const t = Math.min(1, y / 680);
       if (moonHaloRef.current) {
@@ -155,9 +157,11 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
       if (!rafId) rafId = requestAnimationFrame(update);
     };
     update();
+    window.addEventListener('wg-motion',onScroll);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wg-motion',onScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
@@ -200,18 +204,9 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
     setTimeout(() => setWhisper(null), 3000);
   };
 
-  const handleMagnet = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const el = ctaRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
-    const dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
-    el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-  };
-
   return (
     <>
-      <LandingReveal />
+      <LandingReveal heroReady={heroReady} />
 
       {/* 1. Centered Monumental Hero — tightened copy, generous breathing room, soft mist */}
       <header className="wl-hero wl-hero--landing">
@@ -256,6 +251,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
               alert={surge}
               pointerLight={true}
               introAssemble={true}
+              onReady={markHeroReady}
               onPoke={handlePoke}
             />
           </div>
@@ -263,10 +259,10 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
         </div>
 
         <div ref={heroCopyRef} className="wl-hero__copy lp-hero-copy-parallax">
-          <h1 className="wl-hero__title lp-hero-title lp-enter lp-enter--1">
-            Engineering intelligence,
+          <h1 className="wl-hero__title lp-hero-title">
+            <span className="obs-line">Engineering intelligence,</span>
             <br />
-            <span className="lp-gradient-word">in orbit.</span>
+            <span className="lp-gradient-word obs-line">in orbit.</span>
           </h1>
           <p className="wl-hero__desc lp-enter lp-enter--2" style={{ maxWidth: '46ch' }}>
             Eleven precision instruments for repo risk, commit forensics, latency probes, and
@@ -274,11 +270,10 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           </p>
 
           <div className="lp-hero-ctas lp-enter lp-enter--3">
-            <Link
+            <Link prefetch={false}
               ref={ctaRef}
               href={signedIn ? '/dashboard' : '/login'}
               className="wg-btn wg-btn--primary lp-hero-btn lp-sheen-btn"
-              onMouseMove={handleMagnet}
               onMouseEnter={() => setSurge(true)}
               onMouseLeave={() => {
                 if (ctaRef.current) ctaRef.current.style.transform = '';
@@ -290,7 +285,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
               </svg>
               <span>{signedIn ? 'Open Dashboard' : 'Continue with GitHub'}</span>
             </Link>
-            <Link href="/dashboard" className="wg-btn lp-hero-btn">
+            <Link prefetch={false} href="/dashboard" className="wg-btn lp-hero-btn">
               Explore workspace &rarr;
             </Link>
           </div>
@@ -306,7 +301,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
               </button>
             ) : (
               <form
-                className="wg-omni__box"
+                className="wg-omni__box lp-quick-form"
                 style={{ width: '100%', maxWidth: 520 }}
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -322,11 +317,16 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
                 }}
               >
                 <input
+                  aria-label="Repository, username, URL or diff"
                   autoFocus
                   className="wg-omni__input"
                   placeholder="vercel/next.js, torvalds, https://..."
                   value={quickVal}
                   onChange={(e) => setQuickVal(e.target.value)}
+                  onPaste={(event) => {
+                    const raw=event.clipboardData.getData('text');
+                    if(detectIntent(raw)?.storageKey){event.preventDefault();setQuickVal(raw)}
+                  }}
                 />
                 <button type="submit" className="wg-btn wg-btn--sm wg-btn--primary" disabled={!quickIntent}>
                   {quickIntent ? quickIntent.label : 'Go'}
@@ -342,7 +342,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
         <div className="lp-ticker__inner">
           <span style={{ opacity: 0.7 }}>INSPECT LIVE</span>
           {TICKER_TARGETS.map((t) => (
-            <Link key={t.label} href={t.href} className="lp-ticker__link">
+            <Link prefetch={false} key={t.label} href={t.href} className="lp-ticker__link">
               {t.label}
             </Link>
           ))}
@@ -399,16 +399,16 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
                 Launch any lens directly below, or press <code>⌘K</code> anywhere.
               </p>
             </div>
-            <Link href="/dashboard" className="wg-btn wg-btn--sm">
+            <MapButton/><Link prefetch={false} href="/dashboard" className="wg-btn wg-btn--sm">
               Open dashboard &rarr;
             </Link>
           </div>
 
-          <div className="lp-index" role="list">
+          <div id="instruments" className="lp-index" role="list">
             {MODULES.map((m) => (
-              <Link key={m.id} href={m.href} className="lp-index__row" role="listitem">
+              <Link prefetch={false} key={m.id} href={m.href} className="lp-index__row" role="listitem">
                 <span className="lp-index__num">{m.number}</span>
-                <span className="lp-index__name">{m.name}</span>
+                <span className="lp-index__name"><Glyph number={m.number}/>{m.name}</span>
                 <span className="lp-index__desc">{m.tagline}</span>
                 <span className="lp-index__wing">{m.wing}</span>
                 <span className="lp-index__arrow" aria-hidden="true">&rarr;</span>
@@ -446,7 +446,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
 
             <div className="lp-pillar__stage wg-glass">
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 170px', gap: 20, alignItems: 'center' }}>
-                <div>
+                <div key={active.id} className="lp-wing-copy">
                   <span className="wg-mono-tag">
                     <span className="wg-mono-tag__dot" aria-hidden="true" />
                     <span>Wing {active.num}</span>
@@ -463,7 +463,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
                 </div>
               </div>
 
-              <div className="lp-live-strip">
+              <div key={active.id} className="lp-live-strip">
                 <span className="lp-live-strip__label">{active.liveLabel}</span>
                 {active.id === 'github' && active.liveBars && (
                   <div className="lp-mini-bars" aria-hidden="true">
@@ -501,7 +501,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
                 )}
               </div>
 
-              <div className="lp-preview-grid">
+              <div key={active.id + "-metrics"} className="lp-preview-grid">
                 {active.metrics.map((m) => (
                   <div key={m.label} className="lp-preview-metric">
                     <span className="wg-stat__label">{m.label}</span>
@@ -513,10 +513,10 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                <Link href={active.exampleHref} className="wg-btn wg-btn--primary wg-btn--sm lp-sheen-btn">
+                <Link prefetch={false} href={active.exampleHref} className="wg-btn wg-btn--primary wg-btn--sm lp-sheen-btn">
                   {active.exampleLabel} &rarr;
                 </Link>
-                <Link href="/login" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                <Link prefetch={false} href="/login" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                   Sign in for full dashboard &rarr;
                 </Link>
               </div>
@@ -524,36 +524,7 @@ export function LandingView({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
-        {/* 5. Centered horizon-glow CTA */}
-        <section className="lp-section lp-reveal">
-          <div className="lp-cta-banner wg-glass wg-spotlight" onMouseMove={setSpotlight}>
-            <span className="lp-kicker"><span className="lp-chapter">IV.</span> Ready for Orbit</span>
-            <h2 className="lp-h2" style={{ margin: 0 }}>
-              Open your engineering observatory.
-            </h2>
-            <p className="lp-lead" style={{ textAlign: 'center' }}>
-              Continue with GitHub to load your repositories directly into the dashboard, or jump
-              straight into Explorer Mode.
-            </p>
-            <div className="lp-hero-ctas" style={{ marginTop: 8 }}>
-              <Link href={signedIn ? '/dashboard' : '/login'} className="wg-btn wg-btn--primary lp-hero-btn lp-sheen-btn">
-                {signedIn ? 'Go to Dashboard' : 'Continue with GitHub'}
-              </Link>
-              <Link href="/arena" className="wg-btn lp-hero-btn">
-                Try Zero-Day Orbit
-              </Link>
-            </div>
-          </div>
-        </section>
       </main>
-
-      <footer className="wg-footer">
-        <span>Vesper &middot; Orbital Engineering Intelligence</span>
-        <ThemeSwitcher />
-        <Link href="/privacy" style={{ color: 'var(--text-muted)' }}>
-          Privacy &amp; Methodology
-        </Link>
-      </footer>
     </>
   );
 }
