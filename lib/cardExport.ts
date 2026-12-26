@@ -1,3 +1,4 @@
+import {redactSecrets} from './diffScan';
 export function downloadSvgCard({
   filename,
   title,
@@ -16,7 +17,7 @@ export function downloadSvgCard({
   accent?: string;
 }) {
   const esc = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    redactSecrets(s).text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const wrapQuote = quote.length > 74 ? `${quote.slice(0, 74)}…` : quote;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500">

@@ -1,3 +1,4 @@
+import {redactSecrets} from './diffScan.ts';
 export type Postmortem = {
   title: string;
   severity: 'SEV-1' | 'SEV-2' | 'SEV-3';
@@ -19,6 +20,7 @@ TypeError: Cannot read properties of undefined (reading 'currency')
 2026-12-25T02:14:11.003Z FATAL [gateway] Upstream 504 Gateway Timeout after 1800ms`;
 
 export function parseCrashLog(raw: string): Postmortem {
+  raw=redactSecrets(raw).text;
   const text = raw.trim();
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 

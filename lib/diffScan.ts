@@ -54,7 +54,7 @@ type Rule = {
 
 const SECRET_RE = /\b(sk-[A-Za-z0-9_-]{12,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,})\b/g;
 
-function redactSecrets(input: string): { text: string; count: number } {
+export function redactSecrets(input: string): { text: string; count: number } {
   let count = 0;
   const text = input.replace(SECRET_RE, (match) => {
     count += 1;

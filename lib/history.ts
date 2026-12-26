@@ -1,3 +1,4 @@
+import { safeHistoryUrl } from './validation';
 // Persistent local-first investigation history & drift snapshots.
 
 export type HistoryKind = 'repo' | 'user' | 'url' | 'war';
@@ -19,7 +20,13 @@ export function readHistory(): HistoryEntry[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(raw) ? raw : [];
+    if (!Array.isArray(raw) || localStorage.getItem('wg:private') === 'on') return [];
+    const cleanRows = raw
+      .filter((x) => typeof x?.href === 'string' && /^\/(repo|night-watch|war|dark-matter)[/?]/.test(x.href))
+      .map(clean);
+    if (JSON.stringify(raw) !== JSON.stringify(cleanRows))
+      localStorage.setItem(KEY, JSON.stringify(cleanRows));
+    return cleanRows;
   } catch {
     return [];
   }
@@ -29,6 +36,12 @@ export function recordHistory(entry: Omit<HistoryEntry, 'visitedAt'>): {
   previous: HistoryEntry | null;
 } {
   if (typeof window === 'undefined') return { previous: null };
+  try {
+    if (localStorage.getItem('wg:private') === 'on') return { previous: null };
+  } catch {
+    return { previous: null };
+  }
+  entry = clean(entry);
   const list = readHistory();
   const previous = list.find((item) => item.id === entry.id) ?? null;
   const next: HistoryEntry[] = [
@@ -46,7 +59,15 @@ export function recordHistory(entry: Omit<HistoryEntry, 'visitedAt'>): {
 export function clearHistory() {
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem('wg:snapshots');
+    window.dispatchEvent(new Event('wg-history'));
   } catch {
     // Ignore
   }
+}
+
+function clean<T extends Omit<HistoryEntry, 'visitedAt'>>(item: T): T {
+  if (item.kind !== 'url') return item;
+  const url = safeHistoryUrl(item.id.slice(4));
+  return { ...item, id: 'url:' + url, label: url, href: '/dark-matter?url=' + encodeURIComponent(url) };
 }
