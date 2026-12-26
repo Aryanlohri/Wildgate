@@ -1,4 +1,5 @@
 'use client';
+import {notify,copy} from '@/lib/feedback';
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -33,7 +34,6 @@ export function OrgMatrixView({
   const router = useRouter();
   const [input, setInput] = useState(org);
   const [sort, setSort] = useState<SortKey>('stars');
-  const [toast, setToast] = useState<string | null>(null);
 
   const sorted = useMemo(() => {
     const copy = [...rows];
@@ -56,8 +56,7 @@ export function OrgMatrixView({
     a.download = `vesper-org-${org}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    setToast('Organization matrix CSV exported.');
-    setTimeout(() => setToast(null), 2300);
+    notify('Organization matrix CSV exported.');
   };
 
   const activeCount = rows.filter((r) => r.status === 'Active').length;
@@ -150,7 +149,7 @@ export function OrgMatrixView({
 
             <div className="dash-ledger">
               {sorted.map((r) => (
-                <Link key={r.full_name} href={`/repo/${r.full_name}`} className="dash-ledger__row" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) 110px 90px 80px 90px 84px' }}>
+                <Link prefetch={false} key={r.full_name} href={`/repo/${r.full_name}`} className="dash-ledger__row" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) 110px 90px 80px 90px 84px' }}>
                   <div style={{ minWidth: 0 }}>
                     <strong style={{ fontFamily: 'var(--font-heading)', fontWeight: 400, fontSize: '1.08rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {r.name}
@@ -181,7 +180,6 @@ export function OrgMatrixView({
         </>
       )}
 
-      {toast && <div className="wg-toast">{toast}</div>}
     </main>
   );
 }

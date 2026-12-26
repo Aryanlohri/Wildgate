@@ -1,4 +1,7 @@
 'use client';
+import {Atlas} from './Atlas';
+import {Count} from './Instruments';
+import {notify,copy} from '@/lib/feedback';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -22,7 +25,6 @@ export function NightWatchView({
   const router = useRouter();
   const { tone, toggleTone } = useTone();
   const [userInput, setUserInput] = useState(initialUser);
-  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     if (!data) return;
@@ -35,10 +37,6 @@ export function NightWatchView({
     });
   }, [data]);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2400);
-  };
 
   const maxHour = useMemo(() => {
     if (!data) return 1;
@@ -78,7 +76,7 @@ export function NightWatchView({
       `- **Peak chaos:** ${data.peakDay} @ ${String(data.peakHour).padStart(2, '0')}:00 UTC`,
       `- **Verdict:** ${data.roast}`,
     ].join('\n');
-    await navigator.clipboard.writeText(md);
+    if(!await copy(md))return;
     notify('Roast card markdown copied.');
   };
 
@@ -99,7 +97,7 @@ export function NightWatchView({
           </form>
           {data && (
             <>
-              <Link
+              <Link prefetch={false}
                 href={`/war?a=${encodeURIComponent(data.user.login)}&b=${data.user.login.toLowerCase() === 'torvalds' ? 'gaearon' : 'torvalds'}`}
                 className="wg-btn wg-btn--sm"
               >
@@ -172,6 +170,7 @@ export function NightWatchView({
             </div>
           </section>
 
+          <div className="atlas-actions"><Atlas data={data}/></div>
           <section className="wg-stats">
             <div className="wg-stat">
               <span className="wg-stat__label">After Midnight (UTC)</span>
@@ -190,7 +189,7 @@ export function NightWatchView({
             </div>
             <div className="wg-stat">
               <span className="wg-stat__label">Stars Scanned</span>
-              <span className="wg-stat__value">{data.totalStars.toLocaleString('en-US')}</span>
+              <span className="wg-stat__value"><Count value={data.totalStars}/></span>
               <span className="wg-stat__hint">Across {data.reposScanned} latest repos</span>
             </div>
           </section>
@@ -281,7 +280,6 @@ export function NightWatchView({
         </>
       )}
 
-      {toast && <div className="wg-toast">{toast}</div>}
     </main>
   );
 }

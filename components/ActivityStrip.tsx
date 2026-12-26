@@ -31,7 +31,7 @@ export function ActivityStrip({
             const isNight = i >= 0 && i <= 4;
             return (
               <div
-                key={i}
+                key={i} style={{animationDelay:i*24+"ms"}}
                 className={`wg-heat-cell wg-heat-cell--${level}${isNight && c > 0 ? ' is-night' : ''}`}
                 title={`${String(i).padStart(2, '0')}:00 UTC · ${c} commit${c === 1 ? '' : 's'}`}
               />

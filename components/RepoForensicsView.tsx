@@ -1,4 +1,7 @@
 'use client';
+import {Atlas,Timeline} from './Atlas';
+import {Count} from './Instruments';
+import {notify,copy} from '@/lib/feedback';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -38,12 +41,7 @@ export function RepoForensicsView({
   const [flipped, setFlipped] = useState<Record<number, boolean>>({});
   const [showFormula, setShowFormula] = useState(false);
   const [drift, setDrift] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2500);
-  };
 
   // Persist visit history + compute drift delta against previous inspection
   useEffect(() => {
@@ -160,14 +158,14 @@ export function RepoForensicsView({
       `## README Badge`,
       `![Vesper Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)`,
     ].join('\n');
-    await navigator.clipboard.writeText(md);
+    if(!await copy(md))return;
     notify('Full dossier Markdown copied.');
   };
 
   const copyReadmeBadge = async () => {
     if (!data) return;
     const snippet = `[![Vesper Grade](${window.location.origin}/api/badge/${data.repo.full_name}?metric=grade)](${window.location.origin}/repo/${data.repo.full_name})`;
-    await navigator.clipboard.writeText(snippet);
+    if(!await copy(snippet))return;
     notify('Live README.md badge snippet copied.');
   };
 
@@ -336,15 +334,16 @@ export function RepoForensicsView({
             </section>
           )}
 
+          <div className="atlas-actions"><Atlas data={data}/><Timeline data={data}/></div>
           <section className="wg-stats">
             <div className="wg-stat">
               <span className="wg-stat__label">Stars</span>
-              <span className="wg-stat__value">{data.repo.stargazers_count.toLocaleString('en-US')}</span>
+              <span className="wg-stat__value"><Count value={data.repo.stargazers_count}/></span>
               <span className="wg-stat__hint">{data.repo.forks_count.toLocaleString('en-US')} forks</span>
             </div>
             <div className="wg-stat">
               <span className="wg-stat__label">Open Issues</span>
-              <span className="wg-stat__value">{data.repo.open_issues_count.toLocaleString('en-US')}</span>
+              <span className="wg-stat__value"><Count value={data.repo.open_issues_count}/></span>
               <span className="wg-stat__hint">Default branch: {data.repo.default_branch}</span>
             </div>
             <div className="wg-stat">
@@ -429,7 +428,7 @@ export function RepoForensicsView({
           />
 
           {tab === 'blast' && (
-            <div className="wg-two-col">
+            <div data-lens="blast" className="wg-two-col">
               <section className="wg-panel">
                 <div className="wg-panel__head">
                   <h2 className="wg-panel__title">02 · Blast Radius Hotspots</h2>
@@ -498,7 +497,7 @@ export function RepoForensicsView({
           )}
 
           {tab === 'graveyard' && (
-            <section className="wg-panel">
+            <section data-lens="graveyard" className="wg-panel">
               <div className="wg-panel__head">
                 <h2 className="wg-panel__title">03 · Repository Pulse &amp; Autopsy</h2>
                 <span className="wg-badge">Revival odds: {data.graveyard.revivalOdds}%</span>
@@ -533,7 +532,7 @@ export function RepoForensicsView({
           )}
 
           {tab === 'bus' && (
-            <section className="wg-panel">
+            <section data-lens="bus" className="wg-panel">
               <div className="wg-panel__head">
                 <h2 className="wg-panel__title">05 · Bus Factor &amp; Ownership Distribution</h2>
                 <span className={`wg-badge wg-badge--${data.busFactor.score <= 1 ? 'coral' : 'mint'}`}>
@@ -573,7 +572,7 @@ export function RepoForensicsView({
           )}
 
           {tab === 'tarot' && (
-            <section className="wg-panel">
+            <section data-lens="tarot" className="wg-panel">
               <div className="wg-panel__head">
                 <h2 className="wg-panel__title">06 · Commit Tarot Spread</h2>
                 <button
@@ -632,7 +631,6 @@ export function RepoForensicsView({
         </>
       )}
 
-      {toast && <div className="wg-toast">{toast}</div>}
     </main>
   );
 }
