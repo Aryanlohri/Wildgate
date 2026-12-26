@@ -164,9 +164,9 @@ export function DashboardView({
           </div>
 
           {user ? (
-            <a href="/api/auth/logout" className="wg-btn wg-btn--sm wg-btn--ghost">
+            <form method="post" action="/api/auth/logout"><button type="submit" className="wg-btn wg-btn--sm wg-btn--ghost">
               Sign out
-            </a>
+            </button></form>
           ) : (
             <Link href="/login" className="wg-btn wg-btn--sm wg-btn--primary">
               Sign in with GitHub
