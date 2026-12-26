@@ -1,8 +1,9 @@
 'use client';
+import {Duel} from './Instruments';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Moon } from './Moon';
+
 
 export type WarSide = {
   label: string;
@@ -37,7 +38,6 @@ export function OrbitWarView({
     });
   }
   const winner = sideA && sideB ? (scoreA === scoreB ? 'Dead Heat' : scoreA > scoreB ? sideA.label : sideB.label) : null;
-  const totalRounds = Math.max(1, sideA?.metrics.length ?? 1);
 
   return (
     <main className="wg-page">
@@ -74,7 +74,7 @@ export function OrbitWarView({
 
       {sideA && sideB && (
         <>
-          <section className="wg-page__hero">
+          <section className="wg-page__hero obs-duel-head">
             <div>
               <span className="wg-badge wg-badge--amber">04 · Orbit War</span>
               <h1 className="wg-page__title">
@@ -88,14 +88,8 @@ export function OrbitWarView({
                   : `Referee verdict: ${winner} takes the orbit ${Math.max(scoreA, scoreB)}–${Math.min(scoreA, scoreB)}. No rematches until someone merges a PR.`}
               </div>
             </div>
-            <div className="wl-moon-inline">
-              <Moon
-                variant="full"
-                progress={scoreA / totalRounds}
-                progressB={scoreB / totalRounds}
-              />
-            </div>
           </section>
+<Duel a={sideA.label} b={sideB.label} share={scoreA+scoreB?scoreA/(scoreA+scoreB):.5}/>
 
           <section className="wg-panel">
             <h2 className="wg-panel__title">Round-by-Round Telemetry</h2>

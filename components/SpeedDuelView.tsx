@@ -1,9 +1,10 @@
 'use client';
+import {Duel} from './Instruments';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { ProbeResult } from '@/app/api/probe/route';
-import { Moon } from './Moon';
+
 
 export function SpeedDuelView() {
   const sp = useSearchParams();
@@ -25,6 +26,7 @@ export function SpeedDuelView() {
         fetch(`/api/probe?url=${encodeURIComponent(urlA)}`).then(async (r) => ({ ok: r.ok, d: await r.json() })),
         fetch(`/api/probe?url=${encodeURIComponent(urlB)}`).then(async (r) => ({ ok: r.ok, d: await r.json() })),
       ]);
+      if(ra.d.challenge||rb.d.challenge){location.assign('/verify');return}
       if (!ra.ok) throw new Error(`Lane A: ${ra.d.error}`);
       if (!rb.ok) throw new Error(`Lane B: ${rb.d.error}`);
       setResA(ra.d as ProbeResult);
@@ -46,8 +48,6 @@ export function SpeedDuelView() {
   const slower =
     resA && resB ? (resA.totalMs <= resB.totalMs ? resB : resA) : null;
 
-  const progA = resA ? Math.max(0.15, Math.min(1, resB ? resB.totalMs / maxMs : 0.8)) : 0;
-  const progB = resB ? Math.max(0.15, Math.min(1, resA ? resA.totalMs / maxMs : 0.8)) : 0;
 
   return (
     <main className="wg-page">
@@ -73,12 +73,11 @@ export function SpeedDuelView() {
 
       {resA && resB && faster && slower && (
         <>
-          <section className="wg-page__hero">
+          <section className="wg-page__hero obs-duel-head">
             <div>
               <span className="wg-badge wg-badge--mint">08 · Speed Duel</span>
               <h1 className="wg-page__title">
-                {faster.url.replace(/^https?:\/\//, '')} wins by{' '}
-                {Math.max(0, slower.totalMs - faster.totalMs)}ms
+                {faster.totalMs===slower.totalMs?'Dead heat':new URL(faster.url).hostname+' wins by '+(slower.totalMs-faster.totalMs)+'ms'}
               </h1>
               <div className="wg-roast wg-roast--mint" style={{ marginTop: 12 }}>
                 {faster.totalMs === slower.totalMs
@@ -86,10 +85,8 @@ export function SpeedDuelView() {
                   : `${slower.url.replace(/^https?:\/\//, '')} arrived ${(slower.totalMs / Math.max(1, faster.totalMs)).toFixed(2)}× slower. ${faster.url.replace(/^https?:\/\//, '')} took the inner orbit cleanly.`}
               </div>
             </div>
-            <div className="wl-moon-inline">
-              <Moon variant="full" progress={progA} progressB={progB} />
-            </div>
           </section>
+<Duel a={new URL(resA.url).hostname} b={new URL(resB.url).hostname} share={resB.totalMs/(resA.totalMs+resB.totalMs)}/>
 
           <div className="wg-two-col">
             {[
