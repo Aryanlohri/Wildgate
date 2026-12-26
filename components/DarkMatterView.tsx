@@ -1,4 +1,5 @@
 'use client';
+import {notify,copy} from '@/lib/feedback';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -76,12 +77,7 @@ export function DarkMatterView() {
       ? initialFix
       : 'nextjs',
   );
-  const [toast, setToast] = useState<string | null>(null);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2300);
-  };
 
   const runProbe = useCallback(async (target: string, useMedian = medianMode) => {
     const clean = target.trim();
@@ -94,7 +90,7 @@ export function DarkMatterView() {
       const results: ProbeResult[] = [];
       for (let i = 0; i < runs; i++) {
         const res = await fetch(`/api/probe?url=${encodeURIComponent(clean)}`);
-        const data = await res.json();
+        const data = await res.json();if(data.challenge){location.assign('/verify');return}
         if (!res.ok) throw new Error(data.error || 'Probe failed.');
         results.push(data as ProbeResult);
       }
@@ -158,7 +154,7 @@ export function DarkMatterView() {
               <button type="button" className="wg-btn wg-btn--sm wg-btn--ghost" onClick={toggleTone}>
                 {tone === 'executive' ? 'Executive' : 'Dry Wit'}
               </button>
-              <Link
+              <Link prefetch={false}
                 href={`/speed-duel?a=${encodeURIComponent(result.url)}&b=${encodeURIComponent('https://example.com')}`}
                 className="wg-btn wg-btn--sm"
               >
@@ -265,7 +261,7 @@ export function DarkMatterView() {
                   type="button"
                   className="wg-btn wg-btn--sm"
                   onClick={async () => {
-                    await navigator.clipboard.writeText(fixCode);
+                    if(!await copy(fixCode))return;
                     notify(`Copied ${fixTarget} security header snippet.`);
                   }}
                 >
@@ -313,7 +309,6 @@ export function DarkMatterView() {
         </>
       )}
 
-      {toast && <div className="wg-toast">{toast}</div>}
     </main>
   );
 }

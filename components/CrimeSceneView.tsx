@@ -1,4 +1,5 @@
 'use client';
+import {notify,copy} from '@/lib/feedback';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -15,7 +16,6 @@ export function CrimeSceneView() {
   const [error, setError] = useState<string | null>(null);
   const [sevFilter, setSevFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all');
   const [mutedRules, setMutedRules] = useState<string[]>([]);
-  const [toast, setToast] = useState<string | null>(null);
 
   const loadPr = useCallback(async (ref: string) => {
     const clean = ref.trim();
@@ -24,7 +24,7 @@ export function CrimeSceneView() {
     setError(null);
     try {
       const res = await fetch(`/api/github/pr?pr=${encodeURIComponent(clean)}`);
-      const data = await res.json();
+      const data = await res.json();if(data.challenge){location.assign('/verify');return}
       if (!res.ok) throw new Error(data.error || 'Could not fetch PR diff.');
       setDiff(data.diff);
     } catch (err: any) {
@@ -38,6 +38,7 @@ export function CrimeSceneView() {
     if (sp.get('source') === 'paste') {
       try {
         const stored = sessionStorage.getItem('wg:raw-diff');
+        sessionStorage.removeItem('wg:raw-diff');
         if (stored) setDiff(stored);
       } catch {
         // Ignore
@@ -72,10 +73,6 @@ export function CrimeSceneView() {
     }));
   }, [report]);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2400);
-  };
 
   return (
     <main className="wg-page">
@@ -161,7 +158,7 @@ export function CrimeSceneView() {
                 className="wg-btn wg-btn--sm"
                 onClick={async () => {
                   const yml = `name: Vesper PR Crime Scene\non:\n  pull_request:\njobs:\n  diff-scan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n      - name: Check added lines for high-risk patterns\n        run: |\n          DIFF=$(git diff origin/\${{ github.base_ref }}...HEAD)\n          echo "$DIFF" | grep -E "^\\+.*(eval\\(|dangerouslySetInnerHTML|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{12,})" && echo "High-risk pattern detected!" && exit 1 || echo "Clean"\n`;
-                  await navigator.clipboard.writeText(yml);
+                  if(!await copy(yml))return;
                   notify('GitHub Action workflow (.github/workflows/vesper.yml) copied.');
                 }}
               >
@@ -187,7 +184,7 @@ export function CrimeSceneView() {
                 type="button"
                 className="wg-btn wg-btn--sm wg-btn--primary"
                 onClick={async () => {
-                  await navigator.clipboard.writeText(report.markdown);
+                  if(!await copy(report.markdown))return;
                   notify('Redacted PR review markdown copied.');
                 }}
               >
@@ -279,7 +276,6 @@ export function CrimeSceneView() {
         </section>
       )}
 
-      {toast && <div className="wg-toast">{toast}</div>}
     </main>
   );
 }

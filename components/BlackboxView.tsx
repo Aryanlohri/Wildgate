@@ -1,4 +1,5 @@
 'use client';
+import {notify,copy} from '@/lib/feedback';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -8,12 +9,12 @@ import { Moon, type MoonMarker } from './Moon';
 export function BlackboxView() {
   const sp = useSearchParams();
   const [raw, setRaw] = useState(SAMPLE_CRASH_LOG);
-  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     if (sp.get('source') === 'paste') {
       try {
         const stored = sessionStorage.getItem('wg:raw-log');
+        sessionStorage.removeItem('wg:raw-log');
         if (stored) setRaw(stored);
       } catch {
         // Ignore storage access failure
@@ -32,10 +33,6 @@ export function BlackboxView() {
     }));
   }, [report]);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast((p) => (p === msg ? null : p)), 2400);
-  };
 
   return (
     <main className="wg-page">
@@ -75,7 +72,7 @@ export function BlackboxView() {
                 type="button"
                 className="wg-btn wg-btn--sm wg-btn--primary"
                 onClick={async () => {
-                  await navigator.clipboard.writeText(report.markdown);
+                  if(!await copy(report.markdown))return;
                   notify('Postmortem Markdown copied for Slack/GitHub.');
                 }}
               >
@@ -151,7 +148,6 @@ export function BlackboxView() {
         </section>
       )}
 
-      {toast && <div className="wg-toast">{toast}</div>}
     </main>
   );
 }
